@@ -1,0 +1,275 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Détails du Projet — Traceur 3 Axes</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;1,300&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a4dbf;--blue-dk:#0f3494;--accent:#e8eef8;--text:#0d1b3e;--muted:#6b7fa3;--border:rgba(26,77,191,.14);--grid:rgba(26,77,191,.055);--bg:#f0f4fb;--card:#fff;--shadow:0 2px 12px rgba(26,77,191,.09);--green:#16a34a;--orange:#ea580c;--red:#dc2626;--teal:#0e7490}
+body.dark{--bg:#080c1a;--text:#dde6f8;--muted:#7a91c4;--border:rgba(100,150,255,.13);--grid:rgba(100,150,255,.05);--card:#0f1630;--accent:#111d3a;--shadow:0 2px 16px rgba(0,0,0,.4);--green:#22c55e;--orange:#fb923c;--red:#f87171;--teal:#22d3ee}
+html,body{height:100%;font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s;overflow:hidden}
+header{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--card);border-bottom:1px solid var(--border);box-shadow:var(--shadow);z-index:50;position:relative;flex-shrink:0}
+.hL{display:flex;align-items:center;gap:8px}
+.hR{display:flex;align-items:center;gap:8px;margin-left:auto}
+.breadcrumb{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.95rem;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.breadcrumb em{color:var(--muted);font-style:normal;font-weight:400;margin-right:4px}
+.hbtn{display:flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border);border-radius:7px;padding:5px 12px;font-family:'Barlow',sans-serif;font-size:12px;color:var(--text);cursor:pointer;transition:all .17s;text-decoration:none;white-space:nowrap}
+.hbtn:hover{border-color:var(--blue);color:var(--blue);background:rgba(26,77,191,.06)}
+.hbtn.danger:hover{border-color:var(--red);color:var(--red)}
+.logo-img{height:34px;object-fit:contain}
+body.dark .logo-img{filter:brightness(1.1)}
+
+.ws{display:grid;grid-template-columns:1fr 380px;height:calc(100vh - 54px);overflow:hidden}
+
+.CP{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.cp-tb{background:var(--card);border-bottom:1px solid var(--border);padding:8px 14px;display:flex;align-items:center;gap:6px}
+.cp-tb-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cp-canvas-wrap{flex:1;position:relative;overflow:hidden;background:var(--card);margin:8px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center}
+#previewCanvas{display:block;max-width:100%;max-height:100%;aspect-ratio:1/1;border-radius:6px}
+
+.cbtn{display:flex;align-items:center;gap:7px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.82rem;letter-spacing:.1em;text-transform:uppercase;padding:9px 16px;border-radius:8px;border:1.5px solid;cursor:pointer;transition:all .15s}
+.cbtn.start{border-color:var(--green);color:var(--green);background:transparent}.cbtn.start:hover{background:var(--green);color:#fff}
+.cbtn.pause{border-color:var(--orange);color:var(--orange);background:transparent}.cbtn.pause:hover{background:var(--orange);color:#fff}
+.cbtn.stop{border-color:var(--red);color:var(--red);background:transparent}.cbtn.stop:hover{background:var(--red);color:#fff}
+.cbtn .cico{font-size:.85rem}
+.status-right{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+
+.RP{background:var(--card);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;padding:24px;gap:24px}
+.badge{display:inline-block;padding:5px 12px;background:rgba(26,77,191,0.1);color:var(--blue);border-radius:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:0.8rem;letter-spacing:0.05em;text-transform:uppercase;}
+.badge.text{background:rgba(22,163,74,0.1);color:var(--green);}
+
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.info-card{background:var(--accent);padding:12px;border-radius:10px;border:1px solid var(--border);}
+.info-label{font-family:'Barlow Condensed',sans-serif;font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:2px;}
+.info-val{font-size:1rem;color:var(--text);font-weight:600;}
+.info-val.ok{color:var(--green);}
+
+.section-title{font-family:'Barlow Condensed',sans-serif;font-size:0.9rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:6px;}
+
+.action-btn{width:100%;padding:14px;border-radius:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:0.95rem;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;border:none;}
+.action-btn.edit{background:var(--blue);color:#fff;margin-bottom:12px;}
+.action-btn.edit:hover{filter:brightness(1.15);}
+.action-btn.launch{background:var(--green);color:#fff;}
+.action-btn.launch:hover{filter:brightness(1.15);}
+
+.stat-row{display:flex;justify-content:space-between;margin-bottom:8px;align-items:center;}
+.stat-row:last-child{margin-bottom:0;}
+.stat-name{font-size:0.88rem;color:var(--muted);}
+.stat-val{font-family:'Share Tech Mono',monospace;font-weight:700;color:var(--text);font-size:0.95rem;}
+
+.arduino-box{display:flex;align-items:center;gap:10px;padding:12px;background:var(--accent);border:1px solid var(--border);border-radius:10px;}
+.arduino-box .led{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);}
+.arduino-box .text{font-family:'Share Tech Mono',monospace;font-size:0.85rem;color:var(--text);}
+</style>
+</head>
+<body>
+<header>
+<div class="hL"><a class="hbtn" href="Mode_historique.html">← Retour Historique</a><span class="breadcrumb"><em>/</em>Détails du Projet</span></div>
+<div class="hR"><a class="hbtn" href="index.html">⌂ Accueil</a><button class="hbtn" onclick="toggleDark()" id="darkBtn">🌙 Sombre</button><img class="logo-img" src="logo.png" alt="UM6P – EMINES"/></div>
+</header>
+
+<div class="ws">
+  <!-- LEFT: Aperçu / Control -->
+  <div class="CP">
+    <div class="cp-tb"><span class="cp-tb-lbl">Aperçu du Tracé (300x300 mm)</span></div>
+    <div class="cp-canvas-wrap">
+      <canvas id="previewCanvas"></canvas>
+    </div>
+    <div class="rp-ctrl" style="border-top:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:12px;background:var(--card);">
+      <button class="cbtn start" onclick="startMachine()"><span class="cico">▶</span> Relancer le tracé</button>
+      <button class="cbtn pause" id="btnPause" onclick="pauseMachine()"><span class="cico">⏸</span> Pause</button>
+      <button class="cbtn stop" onclick="stopMachine()"><span class="cico">■</span> Arrêter</button>
+      <div class="status-right">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">PRÊT</span>
+        <span style="margin-left:8px;" id="statusPct"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Project Info -->
+  <div class="RP">
+    <div>
+      <div id="projTitle" style="font-family:'Barlow Condensed',sans-serif; font-weight:700; font-size:1.6rem; color:var(--text); margin-bottom:8px; line-height:1.1;">Logo Entreprise XYZ</div>
+      <div id="projBadge" class="badge">⬇ SVG Importé</div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-label">Date d'exécution</div>
+        <div class="info-val">14/05/2026 14:30</div>
+      </div>
+      <div class="info-card">
+        <div class="info-label">Dernier Statut</div>
+        <div class="info-val ok">✔ Complété</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Actions du Projet</div>
+      <button id="btnEdit" class="action-btn edit" onclick="window.location='Mode_SVG.html'">✏ Modifier les paramètres</button>
+      <button class="action-btn launch" onclick="startMachine()">▷ Relancer directement</button>
+    </div>
+
+    <div style="margin-top:auto;">
+      <div class="section-title">Connexion Machine</div>
+      <div class="arduino-box">
+        <div class="led"></div>
+        <div class="text">GRBL COM3 · Prêt</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Statistiques du fichier</div>
+      <div class="stat-row">
+        <span class="stat-name">Lignes G-Code</span>
+        <span class="stat-val">2450 cmds</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-name">Distance estimée</span>
+        <span class="stat-val">4.5 m</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-name">Temps d'exécution</span>
+        <span class="stat-val">2h 15m 30s</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if(localStorage.getItem('darkMode')==='true')document.body.classList.add('dark');
+function toggleDark(){document.body.classList.toggle('dark');const d=document.body.classList.contains('dark');document.getElementById('darkBtn').textContent=d?'☀️ Clair':'🌙 Sombre';localStorage.setItem('darkMode',d);drawPreview()}
+if(document.body.classList.contains('dark'))document.getElementById('darkBtn').textContent='☀️ Clair';
+
+const urlParams = new URLSearchParams(window.location.search);
+const pType = urlParams.get('type');
+const btnEdit = document.getElementById('btnEdit');
+const pTitle = document.getElementById('projTitle');
+const pBadge = document.getElementById('projBadge');
+
+if(pType === 'text') {
+    pTitle.textContent = 'Texte Décoratif Salon';
+    pBadge.className = 'badge text';
+    pBadge.textContent = '📄 Texte Saisi';
+} else if (pType === 'libre') {
+    pTitle.textContent = 'Dessin à Main Levée';
+    pBadge.className = 'badge libre';
+    pBadge.style.background = 'rgba(234,88,12,0.1)';
+    pBadge.style.color = 'var(--orange)';
+    pBadge.textContent = '✎ Libre';
+} else {
+    // Default SVG
+    pTitle.textContent = 'Logo Entreprise XYZ';
+    pBadge.className = 'badge';
+    pBadge.style = '';
+    pBadge.textContent = '⬇ SVG Importé';
+}
+btnEdit.setAttribute('onclick', "window.location='configuration.html'");
+
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+function drawPreview() {
+    const parent = canvas.parentElement;
+    canvas.width = parent.clientWidth;
+    canvas.height = parent.clientHeight;
+    const isDark = document.body.classList.contains('dark');
+    
+    const MAX = 300, STEP = 100;
+    const availW = canvas.width - 44, availH = canvas.height - 30;
+    const gridSize = Math.min(availW, availH);
+    const ml = 38 + (availW - gridSize) / 2;
+    const mt = 8 + (availH - gridSize) / 2;
+    const fw = gridSize, fh = gridSize;
+    const sc = gridSize / MAX;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Grille
+    ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.1)' : 'rgba(26,77,191,0.1)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 4]);
+    for (let v = 0; v <= MAX; v += STEP) {
+        const px = ml + v * sc;
+        ctx.beginPath(); ctx.moveTo(px, mt); ctx.lineTo(px, mt + fh); ctx.stroke();
+        const py = mt + fh - v * sc;
+        ctx.beginPath(); ctx.moveTo(ml, py); ctx.lineTo(ml + fw, py); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.3)' : 'rgba(26,77,191,0.3)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(ml, mt, fw, fh);
+
+    // Labels
+    ctx.fillStyle = isDark ? 'rgba(150,180,255,0.8)' : 'rgba(26,77,191,0.8)';
+    ctx.font = '9px "Share Tech Mono", monospace';
+    ctx.textAlign = 'right';
+    for (let v = 0; v <= MAX; v += 100) ctx.fillText(v, ml - 5, mt + fh - v * sc + 3);
+    ctx.textAlign = 'center';
+    for (let v = 0; v <= MAX; v += 100) ctx.fillText(v, ml + v * sc, mt + fh + 12);
+
+    // Fake Trace (Star shape)
+    ctx.beginPath();
+    for(let i=0; i<=5; i++) {
+        let a = i * Math.PI * 4 / 5 - Math.PI/2;
+        let r = i%2===0 ? 100 : 40;
+        let x = ml + (250 + Math.cos(a)*r) * sc;
+        let y = mt + fh - (250 + Math.sin(a)*r) * sc;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = isDark ? '#3b82f6' : '#1a4dbf';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+}
+
+window.addEventListener('resize', drawPreview);
+setTimeout(drawPreview, 50);
+
+let machineRunning=false, execInterval=null;
+function startMachine(){
+  if(machineRunning) return;
+  machineRunning=true;
+  document.getElementById('statusText').textContent='EN COURS';
+  document.getElementById('statusDot').style.background='#ea580c';
+  let pct=0;
+  execInterval=setInterval(()=>{
+    if(!machineRunning){clearInterval(execInterval);return}
+    pct += 1;
+    document.getElementById('statusPct').textContent=pct+'%';
+    if(pct>=100){
+      clearInterval(execInterval);machineRunning=false;
+      document.getElementById('statusText').textContent='TERMINÉ';
+      document.getElementById('statusDot').style.background='#16a34a';
+    }
+  },50)
+}
+function stopMachine(){
+  machineRunning=false;
+  isPaused=false;
+  if(execInterval)clearInterval(execInterval);
+  document.getElementById('statusText').textContent='ARRÊTÉ';
+  document.getElementById('statusDot').style.background='#dc2626';
+  document.getElementById('statusPct').textContent='0%';
+  document.getElementById('btnPause').innerHTML='<span class="cico">⏸</span> Pause';
+}
+
+let isPaused = false;
+function pauseMachine() {
+  if (!machineRunning && !isPaused) return;
+  const btnP = document.getElementById('btnPause');
+  if (isPaused) {
+    isPaused = false;
+    machineRunning = true;
+    document.getElementById('statusText').textContent='EN COURS';
+    document.getElementById('statusDot').style.background='#ea580c';
+    btnP.innerHTML='<span class="cico">⏸</span> Pause';
+  } else {
+    isPaused = true;
+    machineRunning = false;
+    document.getElementById('statusText').textContent='PAUSE';
+    document.getElementById('statusDot').style.background='#f59e0b';
+    btnP.innerHTML='<span class="cico">▶</span> Reprendre';
+  }
+}
+</script>
+</body></html>

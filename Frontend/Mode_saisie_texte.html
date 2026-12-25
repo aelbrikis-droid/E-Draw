@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Mode Saisie Texte — Traceur 3 Axes</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;1,300&family=Dancing+Script:wght@400;700&family=Share+Tech+Mono&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        :root {
+            --blue: #1a4dbf;
+            --blue-dk: #0f3494;
+            --accent: #e8eef8;
+            --text: #0d1b3e;
+            --muted: #6b7fa3;
+            --border: rgba(26, 77, 191, .15);
+            --grid: rgba(26, 77, 191, .06);
+            --bg: #f4f7fd;
+            --card: rgba(255, 255, 255, .85);
+            --shadow: 0 8px 40px rgba(26, 77, 191, .13);
+            --green: #16a34a;
+            --orange: #ea580c;
+            --red: #dc2626;
+            --teal: #0e7490
+        }
+
+        body.dark {
+            --bg: #0b0f1e;
+            --text: #e2eaf8;
+            --muted: #7a91c4;
+            --border: rgba(100, 150, 255, .15);
+            --grid: rgba(100, 150, 255, .05);
+            --card: rgba(15, 22, 50, .85);
+            --accent: #111827;
+            --shadow: 0 8px 40px rgba(0, 0, 0, .5);
+            --green: #22c55e;
+            --orange: #fb923c;
+            --red: #f87171;
+            --teal: #22d3ee
+        }
+
+        html,
+        body {
+            height: 100%;
+            font-family: 'Barlow', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            transition: background .4s, color .4s;
+            overflow: hidden
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0
+        }
+
+        header {
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            z-index: 50;
+            position: relative;
+            flex-shrink: 0
+        }
+
+        .hL {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .hR {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto
+        }
+
+        .breadcrumb {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: .95rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--blue)
+        }
+
+        .breadcrumb em {
+            color: var(--muted);
+            font-style: normal;
+            font-weight: 400;
+            margin-right: 4px
+        }
+
+        .hbtn {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 12px;
+            font-family: 'Barlow', sans-serif;
+            font-size: 12px;
+            color: var(--text);
+            cursor: pointer;
+            transition: all .17s;
+            text-decoration: none;
+            white-space: nowrap
+        }
+
+        .hbtn:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+            background: var(--accent)
+        }
+
+        .hbtn.danger:hover {
+            border-color: var(--red);
+            color: var(--red)
+        }
+
+        .logo-img {
+            height: 34px;
+            object-fit: contain
+        }
+
+        body.dark .logo-img {
+            filter: brightness(1.1)
+        }
+
+        /* LAYOUT */
+        .ws {
+            display: grid;
+            grid-template-columns: 220px 1fr 280px;
+            height: calc(100vh - 54px);
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Floating Card Base Styles */
+        .LP,
+        .CP,
+        .right-panel {
+            background: var(--card);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .LP::before,
+        .CP::before,
+        .right-panel::before {
+            content: '';
+            position: absolute;
+            top: 0px;
+            left: 24px;
+            width: 60px;
+            height: 3px;
+            background: var(--blue);
+            border-radius: 0 0 4px 4px;
+            z-index: 10;
+        }
+
+        /* LEFT */
+        .LP {
+            overflow-y: auto;
+            padding: 16px 14px;
+            gap: 12px
+        }
+
+        .stl {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .65rem;
+            font-weight: 700;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: var(--blue);
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--blue)
+        }
+
+        .dot.r {
+            background: var(--red)
+        }
+
+        .plbl {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .68rem;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .prow {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px
+        }
+
+        select {
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 3px 8px;
+            font-family: 'Barlow', sans-serif;
+            font-size: .82rem;
+            color: var(--text);
+            cursor: pointer;
+            outline: none
+        }
+
+        .jgrid {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(3, 44px);
+            gap: 4px;
+            justify-content: center
+        }
+
+        .jb {
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .95rem;
+            cursor: pointer;
+            transition: all .12s;
+            color: var(--text);
+            user-select: none
+        }
+
+        .jb:hover {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+            transform: scale(1.06)
+        }
+
+        .jb:active {
+            transform: scale(.94)
+        }
+
+        .azr {
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .zb {
+            flex: 1;
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 7px 0;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: .75rem;
+            color: var(--text);
+            cursor: pointer;
+            transition: all .15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px
+        }
+
+        .zb span {
+            font-size: .85rem
+        }
+
+        .zb:hover {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue)
+        }
+
+        .zpb {
+            flex: 1;
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center
+        }
+
+        .zpb-l {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .58rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .zpb-v {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .9rem;
+            color: var(--orange);
+            font-weight: 700
+        }
+
+        .zpb-u {
+            font-size: .65rem;
+            color: var(--muted)
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid var(--border)
+        }
+
+        .pg {
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .pr {
+            display: flex;
+            align-items: center;
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 5px 9px;
+            gap: 8px
+        }
+
+        .pa {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 800;
+            font-size: .85rem;
+            width: 14px;
+            text-align: center
+        }
+
+        .pa.x {
+            color: var(--red)
+        }
+
+        .pa.y {
+            color: var(--green)
+        }
+
+        .pa.z {
+            color: var(--blue)
+        }
+
+        .pv {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .82rem;
+            flex: 1;
+            text-align: right;
+            color: var(--text)
+        }
+
+        .pu {
+            font-size: .68rem;
+            color: var(--muted)
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--blue);
+            cursor: pointer;
+            height: 4px
+        }
+
+        .sv {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .78rem;
+            color: var(--blue);
+            font-weight: 700
+        }
+
+        /* CENTER */
+        .CP {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .cp-tb {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px
+        }
+
+        .cp-tb-lbl {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .72rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .cp-canvas-wrap {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: var(--card);
+            margin: 8px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        #gridCanvas {
+            display: block;
+            cursor: crosshair;
+            border-radius: 6px;
+            width: 100%;
+            height: 100%
+        }
+
+        .cbtn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: .82rem;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: 1.5px solid;
+            cursor: pointer;
+            transition: all .15s
+        }
+
+        .cbtn.start {
+            border-color: #0f766e;
+            color: #0f766e;
+            background: #f0fdfa
+        }
+
+        .cbtn.start:hover {
+            background: #0f766e;
+            color: #fff
+        }
+
+        .cbtn.pause {
+            border-color: #ca8a04;
+            color: #ca8a04;
+            background: #fefce8
+        }
+
+        .cbtn.pause:hover {
+            background: #ca8a04;
+            color: #fff
+        }
+
+        .cbtn.stop {
+            border-color: #e11d48;
+            color: #e11d48;
+            background: #fff1f2
+        }
+
+        .cbtn.stop:hover {
+            background: #e11d48;
+            color: #fff
+        }
+
+        .cbtn.orig {
+            border-color: #64748b;
+            color: #64748b;
+            background: #f8fafc
+        }
+
+        .cbtn.orig:hover {
+            background: #64748b;
+            color: #fff
+        }
+
+        body.dark .cbtn.start {
+            background: rgba(15, 118, 110, 0.15);
+            border-color: #14b8a6;
+            color: #14b8a6
+        }
+
+        body.dark .cbtn.start:hover {
+            background: #14b8a6;
+            color: #000
+        }
+
+        body.dark .cbtn.pause {
+            background: rgba(202, 138, 4, 0.15);
+            border-color: #facc15;
+            color: #facc15
+        }
+
+        body.dark .cbtn.pause:hover {
+            background: #facc15;
+            color: #000
+        }
+
+        body.dark .cbtn.stop {
+            background: rgba(225, 29, 72, 0.15);
+            border-color: #fb7185;
+            color: #fb7185
+        }
+
+        body.dark .cbtn.stop:hover {
+            background: #fb7185;
+            color: #000
+        }
+
+        body.dark .cbtn.orig {
+            background: rgba(100, 116, 139, 0.15);
+            border-color: #94a3b8;
+            color: #94a3b8
+        }
+
+        body.dark .cbtn.orig:hover {
+            background: #94a3b8;
+            color: #000
+        }
+
+        .cbtn .cico {
+            font-size: .85rem
+        }
+
+        .status-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .8rem;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--muted)
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green)
+        }
+
+        /* ── RIGHT PANEL ── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: var(--card);
+        }
+
+        .rp-title {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: 0.75rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 10px 14px 6px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .dot.green {
+            background: var(--green);
+        }
+
+        .preview-wrap {
+            flex: 2;
+            min-height: 280px;
+            position: relative;
+            background: var(--card);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .preview-canvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            aspect-ratio: 1/1;
+        }
+
+        .info-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-top: 1px solid var(--border);
+        }
+
+        .info-card {
+            padding: 6px 12px;
+            border-right: 1px solid var(--border);
+            background: var(--card);
+        }
+
+        .info-card:last-child {
+            border-right: none;
+        }
+
+        .info-card-label {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 1px;
+        }
+
+        .info-card-val {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .info-card-unit {
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-family: 'Barlow', sans-serif;
+        }
+
+        .arduino-bar {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-direction: row;
+            flex-wrap: wrap;
+        }
+
+        .arduino-label {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .arduino-val {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--text);
+        }
+
+        .led {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 5px var(--green);
+            flex-shrink: 0;
+        }
+
+        .arduino-state {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 0.68rem;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+
+        .gcode-panel {
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex: 3;
+            min-height: 0;
+        }
+
+        .gcode-header {
+            padding: 7px 14px;
+            border-bottom: 1px solid var(--border);
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--blue);
+            font-weight: 700;
+        }
+
+        .gcode-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .gcode-line {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .gcode-line.active {
+            color: var(--blue);
+        }
+
+        /* Saisie texte form elements */
+        .saisie-box {
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .saisie-input {
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-family: var(--text);
+            font-size: .88rem;
+            color: var(--text);
+            outline: none;
+            width: 100%
+        }
+
+        .gen-btn {
+            background: var(--blue);
+            color: #fff;
+            border: none;
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: .85rem;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background .2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 4px
+        }
+
+        .gen-btn:hover {
+            background: var(--blue-dk)
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 36px 44px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+            position: relative;
+            animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal h2 {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+            color: var(--blue);
+        }
+
+        .modal p {
+            font-size: 0.93rem;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--muted);
+        }
+
+        .modal-close:hover {
+            color: var(--text);
+        }
+
+        .guide-section {
+            margin-bottom: 16px;
+        }
+
+        .guide-title {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .guide-title.o {
+            color: var(--orange);
+        }
+
+        .guide-title.b {
+            color: var(--blue);
+        }
+
+        .guide-title.g {
+            color: var(--green);
+        }
+
+        .guide-text {
+            font-size: 0.88rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .btn-secondary {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 9px 24px;
+            border-radius: 8px;
+            border: 1.5px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+        }
+
+        /* ── Section headers ── */
+        .section-hdr {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 0 5px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 7px;
+        }
+
+        .section-icon {
+            font-size: .95rem;
+        }
+
+        .section-label {
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .63rem;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            color: var(--blue);
+        }
+
+        .section-card {
+            background: var(--accent);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* ── Align buttons ── */
+        .align-btn {
+            background: var(--accent);
+            border: 1.5px solid var(--border);
+            border-radius: 7px;
+            padding: 5px 11px;
+            font-size: 1rem;
+            cursor: pointer;
+            color: var(--text);
+            transition: all .14s;
+            min-width: 36px;
+        }
+
+        .align-btn:hover {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+        }
+
+        .align-btn.active {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue);
+        }
+
+        /* ── Hatch type button grid ── */
+        .hatch-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+
+        .hatch-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 3px 4px;
+            cursor: pointer;
+            transition: all .14s;
+            color: var(--muted);
+            font-family: 'Barlow Condensed', sans-serif;
+            font-size: .56rem;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .hatch-btn:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+            background: var(--accent);
+        }
+
+        .hatch-btn.active {
+            background: rgba(26, 77, 191, .12);
+            border-color: var(--blue);
+            color: var(--blue);
+            box-shadow: 0 0 0 2px rgba(26, 77, 191, .18);
+        }
+
+        .hatch-btn svg {
+            width: 38px;
+            height: 28px;
+        }
+    </style>
+    <script src="lang.js"></script>
+</head>
+
+<body>
+    <header>
+        <div class="hL"><a class="hbtn" href="modes.html">← <span data-i18n="nav-retour">Retour</span></a><span
+                class="breadcrumb"><em>/</em><span data-i18n="txt-title">Mode Saisie Texte</span></span></div>
+        <div class="hR"><a class="hbtn" href="index.html">⌂ <span data-i18n="nav-accueil">Accueil</span></a><button
+                class="hbtn" onclick="openModal('aide')" data-i18n="nav-help">? Aide</button><a class="hbtn"
+                href="configuration.html" data-i18n="nav-config">⚙ Config</a><button class="hbtn danger"
+                onclick="window.location='index.html'" data-i18n="nav-quit">✕ Quitter</button><button class="hbtn"
+                onclick="toggleDark()" id="darkBtn" data-i18n="btn-dark">🌙 Sombre</button><img class="logo-img"
+                src="logo.png" alt="UM6P – EMINES" /></div>
+    </header>
+    <div class="ws">
+        <!-- LEFT -->
+        <div class="LP">
+            <div>
+                <div class="stl"><span class="dot"></span>Joystick XYZ</div>
+            </div>
+            <div class="prow"><span class="plbl">Pas Jog (mm)</span><select id="pasJog">
+                    <option>0.1</option>
+                    <option>0.5</option>
+                    <option selected>1</option>
+                    <option>5</option>
+                    <option>10</option>
+                </select></div>
+            <div class="plbl">Déplacement XY</div>
+            <div class="jgrid">
+                <div></div><button class="jb" onclick="jog('Y+')">▲</button>
+                <div></div><button class="jb" onclick="jog('X-')">◀</button><button class="jb"
+                    onclick="goHome()">△</button><button class="jb" onclick="jog('X+')">▶</button>
+                <div></div><button class="jb" onclick="jog('Y-')">▼</button>
+                <div></div>
+            </div>
+            <button class="zb"
+                style="flex:none; width:100%; margin-top:6px; margin-bottom:6px; flex-direction:row; justify-content:center; gap:6px; padding:8px 0;"
+                onclick="machineAPI.setXYZero(this);"
+                title="Définit la position actuelle comme point de départ (0,0) du dessin">
+                <span style="font-size:1rem;">🎯</span> Set XY=0
+            </button>
+            <div class="plbl">Axe Z</div>
+            <div class="azr"><button class="zb" onclick="jog('Z+')"><span>▲</span>Z+</button><button class="zb"
+                    onclick="jog('Z-')"><span>▼</span>Z-</button>
+                <div class="zpb">
+                    <div class="zpb-l">Z POS</div>
+                    <div class="zpb-v" id="zPosDisp">0.000</div>
+                    <div class="zpb-u">mm</div>
+                </div>
+            </div>
+            <button class="zb"
+                style="flex:none; width:100%; margin-top:6px; flex-direction:row; justify-content:center; gap:6px; padding:8px 0;"
+                onclick="machineAPI.setZZero(this);"
+                title="Descendez jusqu'au contact, puis cliquez ici">
+                <span style="font-size:1rem;">🎯</span> Set Z=0
+            </button>
+            <hr class="divider">
+            <div>
+                <div class="stl"><span class="dot r"></span>Position Temps Réel</div>
+            </div>
+            <div class="pg">
+                <div class="pr"><span class="pa x">X</span><span class="pv" id="posXDisp">0.000</span><span
+                        class="pu">mm</span></div>
+                <div class="pr"><span class="pa y">Y</span><span class="pv" id="posYDisp">0.000</span><span
+                        class="pu">mm</span></div>
+                <div class="pr"><span class="pa z">Z</span><span class="pv" id="posZDisp">0.000</span><span
+                        class="pu">mm</span></div>
+            </div>
+            <hr class="divider">
+            <div class="plbl">Vitesse (RPM)</div>
+            <input type="range" id="speedSlider" min="10" max="1000" step="10" value="60" class="range-sty"
+                oninput="onSpeedSliderChangeTxt(this.value)">
+            <div class="prow">
+                <span class="plbl">Valeur</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <input type="number" id="speedVal" value="60" min="10" max="1000" class="num-input"
+                        oninput="onSpeedInputChangeTxt(this.value)">
+                    <span class="plbl">RPM</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER: Text Controls -->
+        <div class="CP" style="background:var(--card);border-right:1px solid var(--border);">
+            <div class="cp-tb" style="justify-content:space-between;display:flex;align-items:center;">
+                <span class="cp-tb-lbl" style="font-size:.85rem;font-weight:700;color:var(--blue);">✏ Saisie du
+                    Texte</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" id="projectName" value="Projet Texte"
+                        style="padding:4px 8px; border-radius:4px; border:1px solid var(--border); background:var(--accent); color:var(--text); font-family:Barlow, sans-serif; font-size:0.75rem; width:140px; outline:none;">
+                    <button class="cbtn"
+                        style="padding:4px 10px; font-size:0.7rem; border-color:var(--blue); color:var(--blue); background:transparent;"
+                        onclick="saveToHistory()">💾 Sauvegarder</button>
+                </div>
+            </div>
+
+            <div style="flex:1;overflow-y:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px;">
+                <!-- ═══ SECTION : TEXTE ═══ -->
+                <div class="section-hdr"><span class="section-icon">✏️</span><span class="section-label">Texte</span>
+                </div>
+                <div class="section-card">
+                    <div class="plbl" style="margin-bottom:3px">Texte à tracer</div>
+                    <textarea id="textInput" class="saisie-input" oninput="updatePreview()"
+                        style="font-size:1.05rem;padding:9px 11px;min-height:72px;resize:vertical;font-family:inherit;">CNC Machine</textarea>
+                    <div class="prow">
+                        <span class="plbl">Police</span>
+                        <select id="fontSelect" onchange="updatePreview()">
+                            <option>Arial</option>
+                            <option>Georgia</option>
+                            <option>Courier New</option>
+                            <option selected>Times New Roman</option>
+                            <option>Verdana</option>
+                            <option>Impact</option>
+                        </select>
+                    </div>
+                    <div class="prow" style="margin-bottom:2px">
+                        <span class="plbl">Taille</span>
+                        <span class="sv" id="fontSizeLabel">24</span><span class="plbl">px</span>
+                    </div>
+                    <input type="range" id="fontSizeSlider" min="8" max="120" value="24"
+                        oninput="document.getElementById('fontSizeLabel').textContent=this.value; updatePreview()">
+                </div>
+
+                <!-- ═══ SECTION : STYLE DE TRACÉ ═══ -->
+                <div class="section-hdr"><span class="section-icon">🖊️</span><span class="section-label">Style de
+                        tracé</span></div>
+                <div class="section-card">
+                    <div class="prow">
+                        <span class="plbl">Mode de tracé</span>
+                        <select id="drawModeSelect" onchange="updateFillUI()">
+                            <option value="remplissage">Remplissage (Hachures)</option>
+                            <option value="contour">Contour</option>
+                            <option value="simple">Ligne Simple (Style Stylo)</option>
+                        </select>
+                    </div>
+
+                    <div id="fillRateWrapper">
+                        <div class="plbl" style="margin-bottom:6px">Type de hachure</div>
+                        <input type="hidden" id="hatchTypeSelect" value="h-lines">
+                        <div class="hatch-grid" id="hatchGrid">
+                            <button class="hatch-btn active" data-hatch="h-lines" onclick="setHatch('h-lines')"
+                                title="Lignes horizontales">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="3" y1="7" x2="35" y2="7" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="3" y1="14" x2="35" y2="14" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="3" y1="21" x2="35" y2="21" stroke="currentColor" stroke-width="1.8" />
+                                </svg>
+                                Horizontal
+                            </button>
+                            <button class="hatch-btn" data-hatch="v-lines" onclick="setHatch('v-lines')"
+                                title="Lignes verticales">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="10" y1="3" x2="10" y2="25" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="19" y1="3" x2="19" y2="25" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="28" y1="3" x2="28" y2="25" stroke="currentColor" stroke-width="1.8" />
+                                </svg>
+                                Vertical
+                            </button>
+                            <button class="hatch-btn" data-hatch="diag-45" onclick="setHatch('diag-45')"
+                                title="Diagonales 45°">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="2" y1="26" x2="14" y2="2" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="13" y1="26" x2="25" y2="2" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="24" y1="26" x2="36" y2="2" stroke="currentColor" stroke-width="1.8" />
+                                </svg>
+                                Diag 45°
+                            </button>
+                            <button class="hatch-btn" data-hatch="diag-135" onclick="setHatch('diag-135')"
+                                title="Diagonales -45°">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="2" y1="2" x2="14" y2="26" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="13" y1="2" x2="25" y2="26" stroke="currentColor" stroke-width="1.8" />
+                                    <line x1="24" y1="2" x2="36" y2="26" stroke="currentColor" stroke-width="1.8" />
+                                </svg>
+                                Diag -45°
+                            </button>
+                            <button class="hatch-btn" data-hatch="crosshatch-diag" onclick="setHatch('crosshatch-diag')"
+                                title="Croisillons diagonaux">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="2" y1="26" x2="14" y2="2" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="13" y1="26" x2="25" y2="2" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="24" y1="26" x2="36" y2="2" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="2" y1="2" x2="14" y2="26" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="13" y1="2" x2="25" y2="26" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="24" y1="2" x2="36" y2="26" stroke="currentColor" stroke-width="1.5" />
+                                </svg>
+                                Croisé ×
+                            </button>
+                            <button class="hatch-btn" data-hatch="crosshatch-ortho"
+                                onclick="setHatch('crosshatch-ortho')" title="Grille orthogonale">
+                                <svg viewBox="0 0 38 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <line x1="3" y1="7" x2="35" y2="7" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="3" y1="14" x2="35" y2="14" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="3" y1="21" x2="35" y2="21" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="10" y1="3" x2="10" y2="25" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="19" y1="3" x2="19" y2="25" stroke="currentColor" stroke-width="1.5" />
+                                    <line x1="28" y1="3" x2="28" y2="25" stroke="currentColor" stroke-width="1.5" />
+                                </svg>
+                                Grille #
+                            </button>
+                        </div>
+
+                        <div class="prow" style="margin-top:6px;margin-bottom:2px">
+                            <span class="plbl">Espacement hachure</span>
+                            <span class="sv" id="fillRateLabel">0.8</span><span class="plbl">mm</span>
+                        </div>
+                        <input type="range" id="fillRateSlider" min="0.1" max="3.0" step="0.1" value="0.8"
+                            oninput="document.getElementById('fillRateLabel').textContent=parseFloat(this.value).toFixed(1); updatePreview()">
+                    </div>
+                </div>
+
+                <!-- ═══ SECTION : MISE EN PAGE ═══ -->
+                <div class="section-hdr"><span class="section-icon">📐</span><span class="section-label">Mise en
+                        page</span></div>
+                <div class="section-card">
+                    <div class="plbl" style="margin-bottom:5px">Alignement</div>
+                    <div style="display:flex;gap:5px;">
+                        <button id="btn-align-gauche" class="align-btn active" onclick="setAlign('Gauche')"
+                            title="Aligner à gauche">&#8676;</button>
+                        <button id="btn-align-centre" class="align-btn" onclick="setAlign('Centre')"
+                            title="Centrer">&#8596;</button>
+                        <button id="btn-align-droite" class="align-btn" onclick="setAlign('Droite')"
+                            title="Aligner à droite">&#8677;</button>
+                        <button id="btn-align-justifier" class="align-btn" onclick="setAlign('Justifier')"
+                            title="Justifier">&#9776;</button>
+                    </div>
+                    <input type="hidden" id="alignSelect" value="Gauche">
+
+                    <div class="prow" style="margin-bottom:2px;margin-top:2px">
+                        <span class="plbl">Espacement lettres</span>
+                        <span class="sv" id="spacingLabel">1.0</span>
+                    </div>
+                    <input type="range" id="spacingSlider" min="0.5" max="3" step="0.1" value="1.0"
+                        oninput="document.getElementById('spacingLabel').textContent=parseFloat(this.value).toFixed(1); updatePreview()">
+
+                    <div class="prow" style="margin-bottom:2px">
+                        <span class="plbl">Interligne</span>
+                        <span class="sv" id="lineHeightLabel">1.3</span><span class="plbl">×</span>
+                    </div>
+                    <input type="range" id="lineHeightSlider" min="0.8" max="3.0" step="0.1" value="1.3"
+                        oninput="document.getElementById('lineHeightLabel').textContent=parseFloat(this.value).toFixed(1); updatePreview()">
+
+                    <div class="prow" style="margin-bottom:2px">
+                        <span class="plbl">Espacement paragraphe</span>
+                        <span class="sv" id="paraSpacingLabel">0</span><span class="plbl">px</span>
+                    </div>
+                    <input type="range" id="paraSpacingSlider" min="0" max="60" step="2" value="0"
+                        oninput="document.getElementById('paraSpacingLabel').textContent=this.value; updatePreview()">
+                </div>
+
+                <!-- ═══ SECTION : FORMAT ═══ -->
+                <div class="section-hdr"><span class="section-icon">📄</span><span class="section-label">Format de
+                        travail</span></div>
+                <div class="section-card">
+                    <select id="workFormat" onchange="drawGrid(); updatePreview()">
+                        <option value="300x300">Max (300×300 mm)</option>
+                        <option value="210x297">A4 Portrait</option>
+                        <option value="297x210">A4 Paysage</option>
+                        <option value="148x210">A5 Portrait</option>
+                        <option value="210x148">A5 Paysage</option>
+                    </select>
+                </div>
+
+                <!-- ═══ SECTION : APERÇU ═══ -->
+                <div class="section-hdr"><span class="section-icon">👁️</span><span class="section-label">Aperçu du
+                        rendu</span></div>
+                <div style="background:var(--accent);border:1px solid var(--border);border-radius:10px;padding:10px;">
+                    <div class="plbl" style="margin-bottom:5px;">Glisser pour repositionner le texte</div>
+                    <canvas id="previewTextCanvas"
+                        style="width:100%;border-radius:6px;display:block;cursor:grab;"></canvas>
+                </div>
+
+                <button class="gen-btn" onclick="generateGcode()">&#8659; Générer G-code</button>
+            </div>
+
+            <div class="rp-ctrl"
+                style="border-top:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;gap:8px;background:var(--card);flex-wrap:wrap;">
+                <button class="cbtn start" onclick="startMachine()"><span class="cico">▶</span> Démarrer</button>
+                <button class="cbtn pause" id="pauseBtn" onclick="togglePause()"><span class="cico">⏸</span>
+                    Pause</button>
+                <button class="cbtn stop" onclick="stopMachine()"><span class="cico">■</span> Arrêter</button>
+                <button class="cbtn orig" onclick="goOrigin()"><span class="cico">⟳</span> Origine</button>
+                <div class="status-right">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">PRÊT</span>
+                    <span style="margin-left:8px;" id="statusPct">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Visualization -->
+        <div class="right-panel">
+            <div class="rp-title"><span class="dot green"></span> Visualisation Temps Réel</div>
+            <div class="preview-wrap">
+                <canvas class="preview-canvas" id="gridCanvas"></canvas>
+            </div>
+
+            <div class="info-row">
+                <div class="info-card">
+                    <div class="info-card-label">Temps Estimé</div>
+                    <div class="info-card-val"><span id="timeVal">00:00</span> <span
+                            class="info-card-unit">min:sec</span></div>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-label">Lignes GC</div>
+                    <div class="info-card-val"><span id="linesVal">0</span> <span
+                            class="info-card-unit">commandes</span></div>
+                </div>
+            </div>
+
+            <div class="arduino-bar">
+                <div class="arduino-label">Connexion Arduino</div>
+                <div class="arduino-val">
+                    <div class="led" id="ardLed"></div><span id="ardPortText">COM · 115200 baud</span>
+                </div>
+                <div class="arduino-state" style="margin-left:auto" id="ardStatusText">NON CONNECTÉ</div>
+            </div>
+
+            <div class="gcode-panel">
+                <div class="gcode-header">G-Code Généré</div>
+                <div class="gcode-list" id="gcodePreview">
+                    <div class="gcode-line" style="text-align:center;margin-top:20px;opacity:0.5">En attente...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js?v=4"></script>
+    <script>
+        // JS Logic
+        const canvas = document.getElementById('gridCanvas');
+        const ctx = canvas.getContext('2d');
+        let posX = 0, posY = 0, posZ = 0;
+        let gcodeLines = []; // tracé G-code global pour visualisation
+        let isPausedLocally = false; // Protège le bouton contre les mises à jour WebSocket
+        let userStoppedManually = false; // Distingue arrêt manuel vs fin naturelle
+
+        window.textOffsetX = 50;
+        window.textOffsetY = 250;
+        window.isDraggingText = false;
+        window.dragStart = { x: 0, y: 0 };
+
+        const textCanvas = document.getElementById('previewTextCanvas');
+        textCanvas.addEventListener('mousedown', (e) => {
+            const rect = textCanvas.getBoundingClientRect();
+            window.isDraggingText = true;
+            window.dragStart = {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                ox: window.textOffsetX,
+                oy: window.textOffsetY
+            };
+        });
+        window.addEventListener('mouseup', () => { window.isDraggingText = false; });
+        textCanvas.addEventListener('mouseleave', () => { window.isDraggingText = false; });
+        textCanvas.addEventListener('mousemove', (e) => {
+            if (!window.isDraggingText) return;
+            const rect = textCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            const formatSelect = document.getElementById('workFormat');
+            let fw_mm = 300;
+            if (formatSelect) {
+                fw_mm = Number(formatSelect.value.split('x')[0]);
+            }
+            const sc = textCanvas.width / fw_mm;
+
+            const dx = (x - window.dragStart.x) / sc;
+            const dy = -(y - window.dragStart.y) / sc;
+
+            window.textOffsetX = window.dragStart.ox + dx;
+            window.textOffsetY = window.dragStart.oy + dy;
+
+            gcodeLines = []; // Efface le G-code existant pour montrer l'aperçu
+            const gcodeContainer = document.getElementById('gcodePreview');
+            if (gcodeContainer) gcodeContainer.innerHTML = '<div class="gcode-line" style="text-align:center;margin-top:20px;opacity:0.5">Glissez le texte pour le placer...</div>';
+
+            updatePreview();
+        });
+
+        function toggleDark() {
+            document.body.classList.toggle('dark');
+            const btn = document.getElementById('darkBtn');
+            if (document.body.classList.contains('dark')) {
+                btn.innerHTML = '☀️ Clair';
+            } else {
+                btn.innerHTML = '🌙 Sombre';
+            }
+            drawGrid();
+        }
+
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            canvas.width = parent.clientWidth;
+            canvas.height = parent.clientHeight;
+            drawGrid();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawGrid() {
+            const cw = canvas.width, ch = canvas.height;
+            const isDark = document.body.classList.contains('dark');
+            ctx.clearRect(0, 0, cw, ch);
+
+            const MAX = 300, STEP = 100;
+            const margin = 28;
+            const ml = margin, mt = margin;
+            const fw = canvas.width - margin * 2;
+            const fh = canvas.height - margin * 2;
+            const sc = fw / MAX;
+
+            // Fond transparent
+
+            // Grille tiretée tous les 100mm
+            ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.1)' : 'rgba(26,77,191,0.1)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([2, 4]);
+            for (let v = 0; v <= MAX; v += STEP) {
+                const px = ml + v * sc;
+                ctx.beginPath(); ctx.moveTo(px, mt); ctx.lineTo(px, mt + fh); ctx.stroke();
+                const py = mt + fh - v * sc;
+                ctx.beginPath(); ctx.moveTo(ml, py); ctx.lineTo(ml + fw, py); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Bordure
+            ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.3)' : 'rgba(26,77,191,0.3)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(ml, mt, fw, fh);
+
+            // Labels
+            ctx.fillStyle = isDark ? 'rgba(150,180,255,0.8)' : 'rgba(26,77,191,0.8)';
+            ctx.font = '9px "Share Tech Mono", monospace';
+            ctx.textAlign = 'right';
+            for (let v = 0; v <= MAX; v += 100) {
+                ctx.fillText(v, ml - 5, mt + fh - v * sc + 3);
+            }
+            ctx.textAlign = 'center';
+            for (let v = 0; v <= MAX; v += 100) {
+                ctx.fillText(v, ml + v * sc, mt + fh + 12);
+            }
+
+            // ── Tracé G-code ─────────────────────────────
+            if (gcodeLines.length) {
+                ctx.save();
+                ctx.lineWidth = 1.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                ctx.beginPath(); ctx.rect(ml, mt, fw, fh); ctx.clip();
+
+                // 1) Tracé de fond complet (prévu)
+                // Low opacity to distinguish from active tracing, but visible enough
+                ctx.globalAlpha = 0.15;
+                let gx = 0, gy = 0, penDown = false;
+                gcodeLines.forEach(line => {
+                    const l = line.trim().toUpperCase();
+                    if (!l || l.startsWith(';')) return;
+                    const mz = l.match(/Z([\d.]+)/);
+                    const mx = l.match(/X([\d.]+)/);
+                    const my = l.match(/Y([\d.]+)/);
+                    if (mz) penDown = parseFloat(mz[1]) <= 0.5;
+                    if (mx || my) {
+                        const nx = mx ? parseFloat(mx[1]) : gx;
+                        const ny = my ? parseFloat(my[1]) : gy;
+                        if (penDown) {
+                            ctx.beginPath();
+                            ctx.moveTo(ml + gx * sc, mt + fh - gy * sc);
+                            ctx.lineTo(ml + nx * sc, mt + fh - ny * sc);
+                            ctx.strokeStyle = isDark ? '#60a5fa' : '#3b82f6';
+                            ctx.stroke();
+                        }
+                        gx = nx; gy = ny;
+                    }
+                });
+
+                // 2) Tracé réel progressif
+                ctx.globalAlpha = 1.0; // Fully solid
+                ctx.lineWidth = 2.0; // Slightly thicker to pop out clearly
+                gx = 0; gy = 0; penDown = false;
+                const cgIdx = window.currentGcodeIndex || 0;
+                for (let i = 0; i < cgIdx; i++) {
+                    let line = gcodeLines[i];
+                    if (!line) continue;
+                    const l = line.trim().toUpperCase();
+                    if (l.startsWith(';')) continue;
+                    const mz = l.match(/Z([\d.]+)/);
+                    const mx = l.match(/X([\d.]+)/);
+                    const my = l.match(/Y([\d.]+)/);
+                    if (mz) penDown = parseFloat(mz[1]) <= 0.5;
+                    if (mx || my) {
+                        const nx = mx ? parseFloat(mx[1]) : gx;
+                        const ny = my ? parseFloat(my[1]) : gy;
+                        if (penDown) {
+                            ctx.beginPath();
+                            ctx.moveTo(ml + gx * sc, mt + fh - gy * sc);
+                            ctx.lineTo(ml + nx * sc, mt + fh - ny * sc);
+                            // Cyan for dark mode, vibrant dark blue for light mode
+                            ctx.strokeStyle = isDark ? '#22d3ee' : '#1d4ed8';
+                            ctx.stroke();
+                        }
+                        gx = nx; gy = ny;
+                    }
+                }
+                ctx.restore();
+            }
+
+            // Crosshair
+            const dpx = ml + posX * sc;
+            const dpy = mt + fh - posY * sc;
+            ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.4)' : 'rgba(26,77,191,0.3)';
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath(); ctx.moveTo(dpx, mt); ctx.lineTo(dpx, mt + fh); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(ml, dpy); ctx.lineTo(ml + fw, dpy); ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Point
+            ctx.beginPath(); ctx.arc(dpx, dpy, 4, 0, Math.PI * 2);
+            ctx.fillStyle = isDark ? '#22d3ee' : '#1a4dbf'; ctx.fill();
+            ctx.beginPath(); ctx.arc(dpx, dpy, 1.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff'; ctx.fill();
+
+            // Coord Label
+            ctx.fillStyle = isDark ? '#dde6f8' : '#0d1b3e';
+            ctx.textAlign = 'left';
+            ctx.fillText(posX.toFixed(1) + ',' + posY.toFixed(1), dpx + 6, dpy - 6);
+        }
+        function applyZhangSuenThinning(grid, w, h) {
+            let changed = true;
+            let toDelete = [];
+            while (changed) {
+                changed = false;
+                toDelete = [];
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        let idx = y * w + x;
+                        if (grid[idx] === 0) continue;
+                        let p2 = grid[(y - 1) * w + x], p3 = grid[(y - 1) * w + (x + 1)], p4 = grid[y * w + (x + 1)],
+                            p5 = grid[(y + 1) * w + (x + 1)], p6 = grid[(y + 1) * w + x], p7 = grid[(y + 1) * w + (x - 1)],
+                            p8 = grid[y * w + (x - 1)], p9 = grid[(y - 1) * w + (x - 1)];
+                        let B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                        let A = 0;
+                        if (p2 === 0 && p3 === 1) A++;
+                        if (p3 === 0 && p4 === 1) A++;
+                        if (p4 === 0 && p5 === 1) A++;
+                        if (p5 === 0 && p6 === 1) A++;
+                        if (p6 === 0 && p7 === 1) A++;
+                        if (p7 === 0 && p8 === 1) A++;
+                        if (p8 === 0 && p9 === 1) A++;
+                        if (p9 === 0 && p2 === 1) A++;
+                        if (B >= 2 && B <= 6 && A === 1 && p2 * p4 * p6 === 0 && p4 * p6 * p8 === 0) {
+                            toDelete.push(idx);
+                        }
+                    }
+                }
+                if (toDelete.length > 0) {
+                    for (let i = 0; i < toDelete.length; i++) grid[toDelete[i]] = 0;
+                    changed = true;
+                }
+
+                toDelete = [];
+                for (let y = 1; y < h - 1; y++) {
+                    for (let x = 1; x < w - 1; x++) {
+                        let idx = y * w + x;
+                        if (grid[idx] === 0) continue;
+                        let p2 = grid[(y - 1) * w + x], p3 = grid[(y - 1) * w + (x + 1)], p4 = grid[y * w + (x + 1)],
+                            p5 = grid[(y + 1) * w + (x + 1)], p6 = grid[(y + 1) * w + x], p7 = grid[(y + 1) * w + (x - 1)],
+                            p8 = grid[y * w + (x - 1)], p9 = grid[(y - 1) * w + (x - 1)];
+                        let B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                        let A = 0;
+                        if (p2 === 0 && p3 === 1) A++;
+                        if (p3 === 0 && p4 === 1) A++;
+                        if (p4 === 0 && p5 === 1) A++;
+                        if (p5 === 0 && p6 === 1) A++;
+                        if (p6 === 0 && p7 === 1) A++;
+                        if (p7 === 0 && p8 === 1) A++;
+                        if (p8 === 0 && p9 === 1) A++;
+                        if (p9 === 0 && p2 === 1) A++;
+                        if (B >= 2 && B <= 6 && A === 1 && p2 * p4 * p8 === 0 && p2 * p6 * p8 === 0) {
+                            toDelete.push(idx);
+                        }
+                    }
+                }
+                if (toDelete.length > 0) {
+                    for (let i = 0; i < toDelete.length; i++) grid[toDelete[i]] = 0;
+                    changed = true;
+                }
+            }
+        }
+
+        // Preview text on canvas
+        function updatePreview() {
+            const txt = document.getElementById('textInput').value || '';
+            const font = document.getElementById('fontSelect').value;
+            const size = parseInt(document.getElementById('fontSizeSlider').value) || 24;
+            const align = document.getElementById('alignSelect').value;
+            const spacing = parseFloat(document.getElementById('spacingSlider').value) || 1.0;
+
+            const pc = document.getElementById('previewTextCanvas');
+            const isDark = document.body.classList.contains('dark');
+
+            const formatSelect = document.getElementById('workFormat');
+            let fw_mm = 300, fh_mm = 300;
+            if (formatSelect) {
+                const [w, h] = formatSelect.value.split('x').map(Number);
+                fw_mm = w; fh_mm = h;
+            }
+
+            // Resize previewTextCanvas to match format aspect ratio
+            pc.width = pc.parentElement.clientWidth - 20; // fill container width
+            pc.height = pc.width * (fh_mm / fw_mm);
+            const sc = pc.width / fw_mm;
+
+            const pctx = pc.getContext('2d');
+            pctx.fillStyle = isDark ? '#0e1628' : '#f8faff';
+            pctx.fillRect(0, 0, pc.width, pc.height);
+
+            // Draw format outline inside preview
+            pctx.strokeStyle = isDark ? 'rgba(250, 204, 21, 0.4)' : 'rgba(202, 138, 4, 0.4)';
+            pctx.lineWidth = 2; pctx.setLineDash([4, 4]); pctx.strokeRect(2, 2, pc.width - 4, pc.height - 4); pctx.setLineDash([]);
+
+            const letterSpacingPx = (spacing - 1) * size * 0.2;
+            pctx.font = `${size * sc}px "${font}"`;
+            pctx.fillStyle = isDark ? '#3b82f6' : '#1a4dbf';
+            pctx.textBaseline = 'alphabetic';
+            if ('letterSpacing' in pctx) {
+                pctx.letterSpacing = (letterSpacingPx * sc) + 'px';
+            }
+
+            let tx = window.textOffsetX * sc;
+            let canvasTextY = pc.height - (window.textOffsetY * sc);
+
+            const drawMode = document.getElementById('drawModeSelect').value;
+            const fillWrapper = document.getElementById('fillRateWrapper');
+            const fillSlider = document.getElementById('fillRateSlider');
+            if (drawMode === 'contour' || drawMode === 'simple') {
+                fillSlider.disabled = true;
+                fillWrapper.style.opacity = '0.5';
+            } else {
+                fillSlider.disabled = false;
+                fillWrapper.style.opacity = '1';
+            }
+
+            const maxWidth = (fw_mm - 20) * sc; // 10mm margins on sides
+            const paragraphs = txt.split('\n');
+            const lh = size * sc * 1.3;
+
+            const lines = [];
+            paragraphs.forEach(paragraph => {
+                const words = paragraph.split(' ');
+                let currentLine = words[0] || '';
+                for (let i = 1; i < words.length; i++) {
+                    const word = words[i];
+                    const width = pctx.measureText(currentLine + " " + word).width;
+                    if (width < maxWidth) {
+                        currentLine += " " + word;
+                    } else {
+                        lines.push({ text: currentLine, isLast: false });
+                        currentLine = word;
+                    }
+                }
+                lines.push({ text: currentLine, isLast: true });
+            });
+
+            function drawLineObj(pctx, lineObj, i, doFill, doStroke) {
+                const line = lineObj.text;
+                const currentY = canvasTextY + i * lh;
+                if (align === 'Justifier' && !lineObj.isLast && line.includes(' ')) {
+                    const words = line.split(' ');
+                    const wordsWidth = words.reduce((sum, w) => sum + pctx.measureText(w).width, 0);
+                    const totalSpace = maxWidth - wordsWidth;
+                    const spaceWidth = totalSpace / (words.length - 1);
+                    let currentX = tx;
+                    pctx.textAlign = 'left';
+                    words.forEach(w => {
+                        if (doFill) pctx.fillText(w, currentX, currentY);
+                        if (doStroke) pctx.strokeText(w, currentX, currentY);
+                        currentX += pctx.measureText(w).width + spaceWidth;
+                    });
+                } else {
+                    let drawX = tx;
+                    if (align === 'Gauche' || align === 'Justifier') { pctx.textAlign = 'left'; drawX = tx; }
+                    else if (align === 'Centre') { pctx.textAlign = 'center'; drawX = tx + maxWidth / 2; }
+                    else if (align === 'Droite') { pctx.textAlign = 'right'; drawX = tx + maxWidth; }
+                    if (doFill) pctx.fillText(line, drawX, currentY);
+                    if (doStroke) pctx.strokeText(line, drawX, currentY);
+                }
+            }
+
+            if (drawMode === 'simple') {
+                const tc = document.createElement('canvas');
+                tc.width = pc.width; tc.height = pc.height;
+                const tctx = tc.getContext('2d');
+                tctx.font = pctx.font; tctx.textAlign = pctx.textAlign; tctx.textBaseline = pctx.textBaseline;
+                if ('letterSpacing' in tctx) tctx.letterSpacing = pctx.letterSpacing;
+                tctx.fillStyle = '#000';
+                lines.forEach((lineObj, i) => {
+                    drawLineObj(tctx, lineObj, i, true, false);
+                });
+                const imgData = tctx.getImageData(0, 0, tc.width, tc.height);
+                const data = imgData.data;
+                let grid = new Uint8Array(tc.width * tc.height);
+                for (let i = 0; i < grid.length; i++) grid[i] = data[i * 4 + 3] > 128 ? 1 : 0;
+                applyZhangSuenThinning(grid, tc.width, tc.height);
+
+                const rgb = isDark ? [59, 130, 246] : [26, 77, 191]; // #3b82f6 : #1a4dbf
+                for (let i = 0; i < grid.length; i++) {
+                    if (grid[i]) {
+                        data[i * 4] = rgb[0]; data[i * 4 + 1] = rgb[1]; data[i * 4 + 2] = rgb[2]; data[i * 4 + 3] = 255;
+                    } else {
+                        data[i * 4 + 3] = 0;
+                    }
+                }
+                tctx.putImageData(imgData, 0, 0);
+                pctx.drawImage(tc, 0, 0);
+            } else if (drawMode === 'contour') {
+                pctx.lineWidth = 1.5;
+                pctx.strokeStyle = isDark ? '#3b82f6' : '#1a4dbf';
+                lines.forEach((lineObj, i) => drawLineObj(pctx, lineObj, i, false, true));
+            } else {
+                // ── Remplissage hachure : 6 types ──
+                const fillRate = parseFloat(document.getElementById('fillRateSlider').value) || 0.8;
+                const hatchType = document.getElementById('hatchTypeSelect').value || 'h-lines';
+                const color = isDark ? '#3b82f6' : '#1a4dbf';
+                // Espacement en pixels canvas
+                const gap = Math.max(4, Math.round(fillRate * sc * 3.5));
+
+                // Créer la tuile de motif
+                const pt = document.createElement('canvas');
+                const ptx = pt.getContext('2d');
+                ptx.strokeStyle = color;
+                ptx.lineWidth = 1;
+
+                if (hatchType === 'h-lines') {
+                    pt.width = 2; pt.height = gap;
+                    ptx.beginPath(); ptx.moveTo(0, 0); ptx.lineTo(2, 0); ptx.stroke();
+                } else if (hatchType === 'v-lines') {
+                    pt.width = gap; pt.height = 2;
+                    ptx.beginPath(); ptx.moveTo(0, 0); ptx.lineTo(0, 2); ptx.stroke();
+                } else if (hatchType === 'diag-45') {
+                    pt.width = gap; pt.height = gap;
+                    ptx.beginPath();
+                    ptx.moveTo(0, gap); ptx.lineTo(gap, 0);
+                    ptx.moveTo(-gap, gap); ptx.lineTo(0, 0);
+                    ptx.moveTo(gap, 2 * gap); ptx.lineTo(2 * gap, gap);
+                    ptx.stroke();
+                } else if (hatchType === 'diag-135') {
+                    pt.width = gap; pt.height = gap;
+                    ptx.beginPath();
+                    ptx.moveTo(0, 0); ptx.lineTo(gap, gap);
+                    ptx.moveTo(-gap, 0); ptx.lineTo(0, gap);
+                    ptx.moveTo(gap, 0); ptx.lineTo(2 * gap, gap);
+                    ptx.stroke();
+                } else if (hatchType === 'crosshatch-diag') {
+                    pt.width = gap; pt.height = gap;
+                    ptx.beginPath();
+                    // /
+                    ptx.moveTo(0, gap); ptx.lineTo(gap, 0);
+                    ptx.moveTo(-gap, gap); ptx.lineTo(0, 0);
+                    ptx.moveTo(gap, 2 * gap); ptx.lineTo(2 * gap, gap);
+                    // \
+                    ptx.moveTo(0, 0); ptx.lineTo(gap, gap);
+                    ptx.moveTo(-gap, 0); ptx.lineTo(0, gap);
+                    ptx.moveTo(gap, 0); ptx.lineTo(2 * gap, gap);
+                    ptx.stroke();
+                } else { // crosshatch-ortho
+                    pt.width = gap; pt.height = gap;
+                    ptx.beginPath();
+                    ptx.moveTo(0, 0); ptx.lineTo(gap, 0); // horizontal
+                    ptx.moveTo(0, 0); ptx.lineTo(0, gap); // vertical
+                    ptx.stroke();
+                }
+
+                pctx.fillStyle = pctx.createPattern(pt, 'repeat');
+                pctx.lineWidth = 1.5;
+                pctx.strokeStyle = color;
+                lines.forEach((lineObj, i) => drawLineObj(pctx, lineObj, i, true, true));
+            }
+
+            // Draw an anchor point to show it's draggable
+            pctx.beginPath();
+            pctx.arc(tx, canvasTextY, 5, 0, Math.PI * 2);
+            pctx.fillStyle = '#facc15';
+            pctx.fill();
+            pctx.strokeStyle = '#000';
+            pctx.lineWidth = 1;
+            pctx.stroke();
+
+            drawGrid(); // Update main canvas as well
+        }
+
+        // ── Activation/désactivation du wrapper hachure selon le mode ──
+        function updateFillUI() {
+            const mode = document.getElementById('drawModeSelect').value;
+            const wrapper = document.getElementById('fillRateWrapper');
+            const slider = document.getElementById('fillRateSlider');
+            const hatchGrid = document.getElementById('hatchGrid');
+            const isFill = (mode === 'remplissage');
+            wrapper.style.opacity = isFill ? '1' : '0.4';
+            wrapper.style.pointerEvents = isFill ? 'auto' : 'none';
+            slider.disabled = !isFill;
+            if (hatchGrid) hatchGrid.querySelectorAll('.hatch-btn').forEach(b => {
+                b.style.pointerEvents = isFill ? 'auto' : 'none';
+            });
+            updatePreview();
+        }
+
+        // ── Sélection type de hachure ──
+        function setHatch(type) {
+            document.getElementById('hatchTypeSelect').value = type;
+            document.querySelectorAll('.hatch-btn').forEach(b => {
+                b.classList.toggle('active', b.dataset.hatch === type);
+            });
+            updatePreview();
+        }
+
+        // Generate Gcode for Text — real pixel scanning
+        function generateGcode() {
+            const txt = document.getElementById('textInput').value || 'Texte';
+            const speedMmS = parseFloat(document.getElementById('speedSlider').value) || 60;
+            const speedF = speedMmS; // RPM
+            const speedFrapid = Math.max(speedMmS * 2, 300); // RPM Rapides
+            const zSpeed = Math.min(speedMmS, 100); // Vitesse sûre pour Z
+            const size = parseInt(document.getElementById('fontSizeSlider').value) || 24;
+            const font = document.getElementById('fontSelect').value;
+            const align = document.getElementById('alignSelect').value;
+            const spacing = parseFloat(document.getElementById('spacingSlider').value) || 1.0;
+            const drawMode = document.getElementById('drawModeSelect').value;
+            const fillRate = parseFloat(document.getElementById('fillRateSlider').value) || 0.1;
+
+            const formatSelect = document.getElementById('workFormat');
+            let fw_mm = 500, fh_mm = 500;
+            if (formatSelect) {
+                const [w, h] = formatSelect.value.split('x').map(Number);
+                fw_mm = w; fh_mm = h;
+            }
+
+            let gLines = ['G21', 'G90', `G0 Z5.000 F${zSpeed}`];
+            let totalDist = 0;
+            let lastX = 0, lastY = 0;
+
+            // ─────────────────────────────────────────────────────────────────
+            // APPROCHE VECTORIELLE : Scan haute résolution sur les vrais contours
+            // On utilise isPointInPath() pour détecter l'intérieur des glyphes
+            // avec une précision de 0.1mm en mode contour/simple et 0.2mm en fill
+            // ─────────────────────────────────────────────────────────────────
+            const RES = drawMode === 'simple' ? 5 : 10; // pixels par mm
+            const W2 = fw_mm * RES, H2 = fh_mm * RES;
+
+            // Canvas haute résolution pour la détection de pixels
+            const ofc3 = document.createElement('canvas');
+            ofc3.width = W2; ofc3.height = H2;
+            const ctx3 = ofc3.getContext('2d');
+
+            // Rendre le texte en BLANC sur NOIR pour la détection
+            ctx3.fillStyle = '#000000';
+            ctx3.fillRect(0, 0, W2, H2);
+            ctx3.fillStyle = '#ffffff';
+            ctx3.font = `${size * RES}px "${font}"`;
+            ctx3.textBaseline = 'alphabetic';
+            const alignMap2 = { 'Gauche': 'left', 'Centre': 'center', 'Droite': 'right' };
+            ctx3.textAlign = alignMap2[align] || 'left';
+            const extraSp2 = (spacing - 1) * size * 0.2;
+            if ('letterSpacing' in ctx3) ctx3.letterSpacing = (extraSp2 * RES) + 'px';
+
+            const maxWidth_mm = fw_mm - 20;
+            const lh2 = size * 1.3;
+
+            // Word-wrap
+            const para2 = txt.split('\n');
+            const wLines2 = [];
+            para2.forEach(para => {
+                const words = para.split(' ');
+                if (!words.length || para === '') { wLines2.push({ text: '', isLast: true }); return; }
+                let cur = words[0] || '';
+                for (let i = 1; i < words.length; i++) {
+                    const test = ctx3.measureText(cur + ' ' + words[i]).width / RES;
+                    if (test < maxWidth_mm) {
+                        cur += ' ' + words[i];
+                    } else {
+                        wLines2.push({ text: cur, isLast: false });
+                        cur = words[i];
+                    }
+                }
+                wLines2.push({ text: cur, isLast: true });
+            });
+
+            // Dessiner le texte correctement positionné
+            const baseTx = window.textOffsetX;
+            const baseTy = fh_mm - window.textOffsetY;
+            wLines2.forEach((lineObj, i) => {
+                const line = lineObj.text;
+                const currentY = (baseTy + i * lh2) * RES;
+
+                if (align === 'Justifier' && !lineObj.isLast && line.includes(' ')) {
+                    const words = line.split(' ');
+                    const wordsWidth = words.reduce((sum, w) => sum + ctx3.measureText(w).width, 0);
+                    const totalSpace = (maxWidth_mm * RES) - wordsWidth;
+                    const spaceWidth = totalSpace / (words.length - 1);
+                    let currentX = baseTx * RES;
+                    ctx3.textAlign = 'left';
+                    words.forEach(w => {
+                        ctx3.fillText(w, currentX, currentY);
+                        currentX += ctx3.measureText(w).width + spaceWidth;
+                    });
+                } else {
+                    let drawX = baseTx;
+                    if (align === 'Gauche' || align === 'Justifier') { ctx3.textAlign = 'left'; drawX = baseTx; }
+                    else if (align === 'Centre') { ctx3.textAlign = 'center'; drawX = baseTx + maxWidth_mm / 2; }
+                    else if (align === 'Droite') { ctx3.textAlign = 'right'; drawX = baseTx + maxWidth_mm; }
+                    ctx3.fillText(line, drawX * RES, currentY);
+                }
+            });
+
+            // Lire les pixels
+            const imgRaw = ctx3.getImageData(0, 0, W2, H2);
+            const pix = imgRaw.data;
+            // Créer un masque binaire (1 = lettre, 0 = fond)
+            const mask = new Uint8Array(W2 * H2);
+            for (let i = 0; i < W2 * H2; i++) mask[i] = pix[i * 4] > 128 ? 1 : 0;
+
+            // ─── Fonction : Trouver tous les contours par marching squares ───
+            function getContours(mask, w, h) {
+                const isSolid = (x, y) => x >= 0 && x < w && y >= 0 && y < h && mask[y * w + x] === 1;
+                const segs = [];
+                for (let y = 0; y < h - 1; y++) {
+                    for (let x = 0; x < w - 1; x++) {
+                        const v = (isSolid(x, y) ? 8 : 0) | (isSolid(x + 1, y) ? 4 : 0) | (isSolid(x + 1, y + 1) ? 2 : 0) | (isSolid(x, y + 1) ? 1 : 0);
+                        if (v === 0 || v === 15) continue;
+                        const N = { x: x + .5, y }, E = { x: x + 1, y: y + .5 }, S = { x: x + .5, y: y + 1 }, W = { x, y: y + .5 };
+                        const t = {
+                            1: [W, S], 2: [S, E], 3: [W, E], 4: [N, E], 5: [[W, N], [S, E]], 6: [N, S], 7: [W, N],
+                            8: [W, N], 9: [N, S], 10: [[W, S], [N, E]], 11: [N, E], 12: [W, E], 13: [S, E], 14: [W, S]
+                        };
+                        const s = t[v];
+                        if (!s) continue;
+                        if (Array.isArray(s[0])) s.forEach(sg => segs.push(sg));
+                        else segs.push(s);
+                    }
+                }
+                // Chaîner les segments en polylignes
+                const ptKey = p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+                const adj = new Map();
+                segs.forEach((seg, i) => {
+                    const k0 = ptKey(seg[0]), k1 = ptKey(seg[1]);
+                    if (!adj.has(k0)) adj.set(k0, []);
+                    if (!adj.has(k1)) adj.set(k1, []);
+                    adj.get(k0).push({ to: seg[1], idx: i });
+                    adj.get(k1).push({ to: seg[0], idx: i });
+                });
+                const used = new Set();
+                const polys = [];
+                segs.forEach((seg, i) => {
+                    if (used.has(i)) return;
+                    const poly = [seg[0]];
+                    let curr = ptKey(seg[1]);
+                    let lastIdx = i;
+                    used.add(i);
+                    poly.push(seg[1]);
+                    while (true) {
+                        const edges = adj.get(curr);
+                        if (!edges) break;
+                        const next = edges.find(e => !used.has(e.idx));
+                        if (!next) break;
+                        used.add(next.idx);
+                        poly.push(next.to);
+                        curr = ptKey(next.to);
+                    }
+                    if (poly.length > 3) polys.push(poly);
+                });
+                return polys;
+            }
+
+            // ─── Fonction : Squelettisation (mode simple) ───
+            function getSkeletonPaths(mask, w, h) {
+                // Zhang-Suen thinning
+                const g = mask.slice();
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    for (let pass = 0; pass < 2; pass++) {
+                        const del = [];
+                        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+                            if (!g[y * w + x]) continue;
+                            const [p2, p3, p4, p5, p6, p7, p8, p9] = [g[(y - 1) * w + x], g[(y - 1) * w + x + 1], g[y * w + x + 1], g[(y + 1) * w + x + 1], g[(y + 1) * w + x], g[(y + 1) * w + x - 1], g[y * w + x - 1], g[(y - 1) * w + x - 1]];
+                            const B = p2 + p3 + p4 + p5 + p6 + p7 + p8 + p9;
+                            if (B < 2 || B > 6) continue;
+                            const nb = [p2, p3, p4, p5, p6, p7, p8, p9, p2];
+                            let A = 0; for (let k = 0; k < 8; k++) if (!nb[k] && nb[k + 1]) A++;
+                            if (A !== 1) continue;
+                            if (pass === 0 && (p2 * p4 * p6) !== 0) continue;
+                            if (pass === 0 && (p4 * p6 * p8) !== 0) continue;
+                            if (pass === 1 && (p2 * p4 * p8) !== 0) continue;
+                            if (pass === 1 && (p2 * p6 * p8) !== 0) continue;
+                            del.push(y * w + x);
+                        }
+                        del.forEach(i => { g[i] = 0; changed = true; });
+                    }
+                }
+
+                // Tracer les chemins sur le squelette en évitant les sauts aux jonctions
+                const visited = new Uint8Array(w * h);
+                const paths = [];
+                const isSolid = (x, y) => x >= 0 && x < w && y >= 0 && y < h && g[y * w + x];
+                const getNeighbors = (x, y) => {
+                    const n = [];
+                    for (let dy = -1; dy <= 1; dy++) {
+                        for (let dx = -1; dx <= 1; dx++) {
+                            if (dx === 0 && dy === 0) continue;
+                            if (isSolid(x + dx, y + dy)) n.push({ x: x + dx, y: y + dy });
+                        }
+                    }
+                    return n;
+                };
+
+                const endpoints = [];
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        if (isSolid(x, y) && getNeighbors(x, y).length === 1) endpoints.push({ x, y });
+                    }
+                }
+
+                const tracePath = (start) => {
+                    const path = [];
+                    let curr = start;
+                    let hitJunction = false;
+                    while (curr) {
+                        path.push(curr);
+                        visited[curr.y * w + curr.x] = 1;
+
+                        const allNeighbors = getNeighbors(curr.x, curr.y);
+                        const unvisited = allNeighbors.filter(p => !visited[p.y * w + p.x]);
+
+                        if (unvisited.length === 0) {
+                            const visitedNeighbors = allNeighbors.filter(p => visited[p.y * w + p.x]);
+                            if (path.length > 1) {
+                                const prev = path[path.length - 2];
+                                const junction = visitedNeighbors.find(p => p.x !== prev.x || p.y !== prev.y);
+                                if (junction) {
+                                    hitJunction = true;
+                                    path.push(junction); // Connect the gap!
+                                }
+                            } else {
+                                if (visitedNeighbors.length > 0) {
+                                    hitJunction = true;
+                                    path.push(visitedNeighbors[0]); // Connect length 1 point
+                                }
+                            }
+                            break;
+                        }
+
+                        if (unvisited.length > 1) {
+                            hitJunction = true;
+                            break;
+                        }
+
+                        curr = unvisited[0];
+                    }
+                    return { path, hitJunction };
+                };
+
+                endpoints.forEach(ep => {
+                    if (!visited[ep.y * w + ep.x]) {
+                        const res = tracePath(ep);
+                        // Conserve paths with length >= 1 (e.g. single dots)
+                        if (res.path.length >= 1 || !res.hitJunction) {
+                            paths.push(res.path);
+                        }
+                    }
+                });
+
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        if (isSolid(x, y) && !visited[y * w + x]) {
+                            const res = tracePath({ x, y });
+                            if (res.path.length >= 1 || !res.hitJunction) {
+                                paths.push(res.path);
+                            }
+                        }
+                    }
+                }
+                return paths;
+            }
+
+            // ─── Douglas-Peucker ───
+            function dp(pts, eps) {
+                if (pts.length <= 2) return pts;
+                const s = pts[0], e = pts[pts.length - 1];
+                const dx = e.x - s.x, dy = e.y - s.y, mag = Math.sqrt(dx * dx + dy * dy);
+                let dmax = 0, idx = 0;
+                for (let i = 1; i < pts.length - 1; i++) {
+                    const d = mag === 0 ? Math.hypot(pts[i].x - s.x, pts[i].y - s.y)
+                        : Math.abs(dy * pts[i].x - dx * pts[i].y + e.x * s.y - e.y * s.x) / mag;
+                    if (d > dmax) { dmax = d; idx = i; }
+                }
+                if (dmax > eps) return [...dp(pts.slice(0, idx + 1), eps).slice(0, -1), ...dp(pts.slice(idx), eps)];
+                return [s, e];
+            }
+
+            // ─── Génération des chemins ───
+            let paths;
+            if (drawMode === 'simple') {
+                paths = getSkeletonPaths(mask, W2, H2);
+            } else {
+                paths = getContours(mask, W2, H2);
+            }
+
+            // Trier par position X pour un tracé logique gauche→droite
+            paths.sort((a, b) => Math.min(...a.map(p => p.x)) - Math.min(...b.map(p => p.x)));
+
+            // ─── Optimisation de l'ordre des tracés (TSP greedy) par défaut ───
+            if (paths.length > 1) {
+                paths = optimizePathOrderTxt(paths);
+            }
+
+            // ─── Émettre le G-code ───
+            const epsilonPx = RES * 0.15; // Tolérance : 0.15mm
+            paths.forEach(path => {
+                const simp = dp(path, epsilonPx);
+                if (simp.length < 1) return;
+
+                const sx = simp[0].x / RES;
+                const sy = fh_mm - simp[0].y / RES;
+                totalDist += Math.hypot(sx - lastX, sy - lastY);
+                gLines.push(`G0 X${sx.toFixed(3)} Y${sy.toFixed(3)} F${speedFrapid}`);
+                gLines.push(`G1 Z0.000 F${speedF}`);
+                lastX = sx; lastY = sy;
+
+                for (let i = 1; i < simp.length; i++) {
+                    const px = simp[i].x / RES;
+                    const py = fh_mm - simp[i].y / RES;
+                    totalDist += Math.hypot(px - lastX, py - lastY);
+                    gLines.push(`G1 X${px.toFixed(3)} Y${py.toFixed(3)} F${speedF}`);
+                    lastX = px; lastY = py;
+                }
+                // Si c'est un simple point (longueur 1), on peut faire un G1 sur place
+                if (simp.length === 1) {
+                    gLines.push(`G1 X${sx.toFixed(3)} Y${sy.toFixed(3)} F${speedF}`);
+                }
+
+                // Fermer les contours (pas en mode squelette)
+                if (drawMode !== 'simple') {
+                    gLines.push(`G1 X${sx.toFixed(3)} Y${sy.toFixed(3)} F${speedF}`);
+                    lastX = sx; lastY = sy;
+                }
+                gLines.push(`G0 Z5.000 F${zSpeed}`);
+            });
+
+            // ─── Hachures (mode remplissage) ───
+            if (drawMode === 'remplissage') {
+                const hatchType = document.getElementById('hatchTypeSelect').value || 'h-lines';
+                const stepPx = Math.max(1, Math.round(fillRate * RES));
+                function scanHatchAngle(angleDeg) {
+                    const angle = angleDeg * Math.PI / 180;
+                    const cosA = Math.cos(angle), sinA = Math.sin(angle);
+                    const pCos = -sinA, pSin = cosA;
+                    const maxPerp = Math.ceil(Math.sqrt(W2 * W2 + H2 * H2));
+                    for (let d = 0; d <= maxPerp; d += stepPx) {
+                        const ox = d * pCos, oy = d * pSin;
+                        const maxT = maxPerp * 2;
+                        let segT = -1, segX0 = 0, segY0 = 0;
+                        for (let t = 0; t <= maxT; t++) {
+                            const px = Math.round(ox - cosA * maxPerp + t * cosA);
+                            const py = Math.round(oy - sinA * maxPerp + t * sinA);
+                            const filled = px >= 0 && px < W2 && py >= 0 && py < H2 && mask[py * W2 + px] === 1;
+                            if (filled && segT < 0) { segT = t; segX0 = px; segY0 = py; }
+                            else if (!filled && segT >= 0) {
+                                const ex = Math.round(ox - cosA * maxPerp + (t - 1) * cosA);
+                                const ey = Math.round(oy - sinA * maxPerp + (t - 1) * sinA);
+                                if (t - 1 > segT) {
+                                    const gx0 = segX0 / RES, gy0 = fh_mm - segY0 / RES;
+                                    const gx1 = ex / RES, gy1 = fh_mm - ey / RES;
+                                    totalDist += Math.hypot(gx0 - lastX, gy0 - lastY);
+                                    gLines.push(`G0 X${gx0.toFixed(3)} Y${gy0.toFixed(3)} F${speedFrapid}`);
+                                    gLines.push(`G1 Z0.000 F${speedF}`);
+                                    gLines.push(`G1 X${gx1.toFixed(3)} Y${gy1.toFixed(3)} F${speedF}`);
+                                    gLines.push(`G0 Z5.000 F${zSpeed}`);
+                                    totalDist += Math.hypot(gx1 - gx0, gy1 - gy0);
+                                    lastX = gx1; lastY = gy1;
+                                }
+                                segT = -1;
+                            }
+                        }
+                    }
+                }
+                if (hatchType === 'h-lines') scanHatchAngle(0);
+                else if (hatchType === 'v-lines') scanHatchAngle(90);
+                else if (hatchType === 'diag-45') scanHatchAngle(45);
+                else if (hatchType === 'diag-135') scanHatchAngle(135);
+                else if (hatchType === 'crosshatch-diag') { scanHatchAngle(45); scanHatchAngle(135); }
+                else { scanHatchAngle(0); scanHatchAngle(90); }
+            }
+
+            gLines.push(`G0 X0.000 Y0.000 F${speedFrapid}`);
+
+            gcodeLines = gLines;
+            window.currentGcodeIndex = 0;
+            let html = '';
+            gLines.forEach(l => { html += `<div class="gcode-line">${l}</div>`; });
+            document.getElementById('gcodePreview').innerHTML = html;
+            document.getElementById('linesVal').textContent = gLines.length;
+
+            // Estimation du temps améliorée
+            const timeSec = estimateGcodeTimeTxt(gLines, speedMmS);
+            const mins = Math.floor(timeSec / 60);
+            const secs = Math.floor(timeSec % 60);
+            document.getElementById('timeVal').textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+            document.getElementById('statusText').textContent = 'G-CODE PRÊT';
+            document.getElementById('statusDot').style.background = 'var(--orange)';
+            drawGrid();
+        }
+
+        // ── Optimisation trajectoires TSP greedy (mode texte) ──
+        function optimizePathOrderTxt(pathsList) {
+            if (pathsList.length === 0) return [];
+
+            const getStart = (p) => p.length > 0 ? p[0] : { x: 0, y: 0 };
+            const getEnd = (p) => p.length > 0 ? p[p.length - 1] : { x: 0, y: 0 };
+            const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+            const optimized = [];
+            const remaining = [...pathsList];
+            let currentPos = { x: 0, y: 0 };
+
+            while (remaining.length > 0) {
+                let bestIdx = 0, bestDist = Infinity, reverseIt = false;
+
+                remaining.forEach((p, i) => {
+                    const dStart = dist(currentPos, getStart(p));
+                    const dEnd = dist(currentPos, getEnd(p));
+                    if (dStart < bestDist) { bestDist = dStart; bestIdx = i; reverseIt = false; }
+                    if (dEnd < bestDist) { bestDist = dEnd; bestIdx = i; reverseIt = true; }
+                });
+
+                const chosen = remaining.splice(bestIdx, 1)[0];
+                optimized.push(reverseIt ? chosen.slice().reverse() : chosen);
+                currentPos = getEnd(optimized[optimized.length - 1]);
+            }
+            return optimized;
+        }
+
+        // ── Estimation de temps améliorée (mode texte) ──
+        function estimateGcodeTimeTxt(lines, drawSpeedMmS) {
+            const rapidSpeedMmS = Math.max(drawSpeedMmS * 2, 150);
+            let totalTimeSec = 0;
+            let lx = 0, ly = 0;
+            let penDown = false;
+
+            for (const line of lines) {
+                if (!line || line.startsWith(';')) continue;
+                const xm = line.match(/X([-\d.]+)/);
+                const ym = line.match(/Y([-\d.]+)/);
+                const zm = line.match(/Z([-\d.]+)/);
+                const nx = xm ? parseFloat(xm[1]) : lx;
+                const ny = ym ? parseFloat(ym[1]) : ly;
+
+                if (zm) {
+                    const z = parseFloat(zm[1]);
+                    const wasPenDown = penDown;
+                    penDown = (z <= 0.5);
+                    if (wasPenDown !== penDown) totalTimeSec += 0.4;
+                }
+                if (line.startsWith('G0')) {
+                    const d = Math.hypot(nx - lx, ny - ly);
+                    if (d > 0) totalTimeSec += d / rapidSpeedMmS;
+                } else if (line.startsWith('G1')) {
+                    const d = Math.hypot(nx - lx, ny - ly);
+                    if (d > 0) totalTimeSec += d / Math.max(1, drawSpeedMmS);
+                }
+                lx = nx; ly = ny;
+            }
+            return totalTimeSec;
+        }
+
+        // ── Contrôles vitesse (mode texte) ──
+        function onSpeedSliderChangeTxt(val) {
+            const v = parseFloat(val);
+            document.getElementById('speedVal').value = v;
+            if (window.machineAPI) machineAPI.setSpeed(v);
+            if (gcodeLines && gcodeLines.length > 0) {
+                const tv = document.getElementById('timeVal');
+                if (tv) {
+                    const timeSec = estimateGcodeTimeTxt(gcodeLines, v);
+                    const m = Math.floor(timeSec / 60), s = Math.floor(timeSec % 60);
+                    tv.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                }
+            }
+        }
+
+        function onSpeedInputChangeTxt(val) {
+            const v = Math.max(10, Math.min(1000, parseFloat(val) || 100));
+            const slider = document.getElementById('speedSlider');
+            if (slider) slider.value = v;
+            if (window.machineAPI) machineAPI.setSpeed(v);
+            if (gcodeLines && gcodeLines.length > 0) {
+                const tv = document.getElementById('timeVal');
+                if (tv) {
+                    const timeSec = estimateGcodeTimeTxt(gcodeLines, v);
+                    const m = Math.floor(timeSec / 60), s = Math.floor(timeSec % 60);
+                    tv.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            // ── Fonction unifiée statut ──────────────────────────────────
+            window.setStatusUI = function (status, pct) {
+                const STATES = {
+                    'DISCONNECTED': { text: 'NON CONNECTÉ', color: '#dc2626', shadow: 'none' },
+                    'IDLE': { text: 'PRÊT', color: '#16a34a', shadow: '0 0 6px #16a34a' },
+                    'RUNNING': { text: 'EN COURS', color: '#1a4dbf', shadow: '0 0 10px #1a4dbf' },
+                    'PAUSED': { text: 'PAUSE', color: '#f59e0b', shadow: '0 0 8px #f59e0b' },
+                    'STOPPED': { text: 'ARRÊT', color: '#dc2626', shadow: '0 0 6px #dc2626' },
+                    'DONE': { text: 'TERMINÉ', color: '#16a34a', shadow: '0 0 10px #16a34a' },
+                    'GCODE_READY': { text: 'G-CODE PRÊT', color: '#ea580c', shadow: '0 0 6px #ea580c' },
+                };
+                const s = STATES[status] || { text: status, color: '#94a3b8', shadow: 'none' };
+                const dot = document.getElementById('statusDot');
+                const txt = document.getElementById('statusText');
+                const pctEl = document.getElementById('statusPct');
+                if (dot) { dot.style.background = s.color; dot.style.boxShadow = s.shadow; }
+                if (txt) txt.textContent = s.text;
+                if (pctEl && pct !== undefined) pctEl.textContent = pct.toFixed(1) + '%';
+                const btnP = document.getElementById('pauseBtn');
+                if (btnP) {
+                    if (status === 'PAUSED') btnP.innerHTML = '<span class="cico">▶</span> Reprendre';
+                    else btnP.innerHTML = '<span class="cico">⏸</span> Pause';
+                }
+            };
+
+            machineAPI.onStateUpdate = (state) => {
+                posX = state.x; posY = state.y; posZ = state.z;
+                document.getElementById('posXDisp').textContent = posX.toFixed(3);
+                document.getElementById('posYDisp').textContent = posY.toFixed(3);
+                document.getElementById('posZDisp').textContent = posZ.toFixed(3);
+                document.getElementById('zPosDisp').textContent = posZ.toFixed(3);
+                // Si l'utilisateur a mis en pause localement, ignorer les statuts RUNNING
+                // transitoires jusqu'à ce que le serveur confirme un état terminal
+                if (state.status === 'IDLE' || state.status === 'STOPPED' || state.status === 'ERROR') {
+                    isPausedLocally = false;
+                }
+                const effectiveStatus = (isPausedLocally && state.status !== 'IDLE' && state.status !== 'STOPPED' && state.status !== 'ERROR')
+                    ? 'PAUSED' : state.status;
+                setStatusUI(effectiveStatus);
+
+                const ardLed = document.getElementById('ardLed');
+                const ardPortText = document.getElementById('ardPortText');
+                const ardStatusText = document.getElementById('ardStatusText');
+                if (ardLed && ardPortText && ardStatusText) {
+                    if (state.connected) {
+                        ardLed.style.background = 'var(--green)';
+                        ardLed.style.boxShadow = '0 0 5px var(--green)';
+                        ardPortText.textContent = (state.port || 'COM') + ' · ' + (state.baud || '115200') + ' baud';
+                        ardStatusText.textContent = 'GRBL · État : ' + state.status;
+                    } else {
+                        ardLed.style.background = 'var(--red)';
+                        ardLed.style.boxShadow = '0 0 5px var(--red)';
+                        ardPortText.textContent = 'Non connecté';
+                        ardStatusText.textContent = 'Déconnecté';
+                    }
+                }
+
+                drawGrid();
+            };
+
+            machineAPI.onProgress = (prog) => {
+                document.getElementById('statusPct').textContent = prog.progress.toFixed(1) + '%';
+
+                // Highlight current G-code line
+                const gcodeContainer = document.getElementById('gcodePreview');
+                Array.from(gcodeContainer.children).forEach((el, idx) => {
+                    if (idx === prog.index - 1) {
+                        el.classList.add('active');
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    } else {
+                        el.classList.remove('active');
+                    }
+                });
+                window.currentGcodeIndex = prog.index;
+                drawGrid();
+            };
+
+            machineAPI.onJobFinished = () => {
+                if (userStoppedManually) {
+                    // L'utilisateur a cliqué Arrêter manuellement — pas une fin naturelle
+                    userStoppedManually = false;
+                    setStatusUI('STOPPED', 0);
+                    saveToHistory('Arrêté');
+                } else {
+                    setStatusUI('DONE', 100);
+                    saveToHistory('Complété');
+                }
+            };
+            machineAPI.onJobFailed = () => {
+                userStoppedManually = false;
+                setStatusUI('STOPPED', 0);
+                saveToHistory('Échoué');
+            };
+
+            // Init WebSocket AFTER defining all callbacks
+            machineAPI.init();
+
+            // Load from History
+            const params = new URLSearchParams(window.location.search);
+            const loadId = params.get('load');
+            if (loadId) {
+                const hist = JSON.parse(localStorage.getItem('traceur_projects') || '[]');
+                const proj = hist.find(p => p.id == loadId);
+                if (proj && proj.payload) {
+                    document.getElementById('projectName').value = proj.title || 'Projet Texte';
+                    document.getElementById('textInput').value = proj.payload.text || '';
+                    document.getElementById('fontSelect').value = proj.payload.font || 'Arial';
+                    document.getElementById('fontSizeSlider').value = proj.payload.size || 24;
+                    document.getElementById('alignSelect').value = proj.payload.align || 'Gauche';
+                    document.getElementById('spacingSlider').value = proj.payload.spacing || 1.0;
+
+                    document.getElementById('fontSizeLabel').textContent = proj.payload.size || 24;
+                    document.getElementById('spacingLabel').textContent = parseFloat(proj.payload.spacing || 1.0).toFixed(1);
+
+                    setTimeout(updatePreview, 100);
+                }
+            }
+        });
+
+        // Jog
+        function jog(dir) {
+            const step = parseFloat(document.getElementById('pasJog').value);
+            const speed = parseFloat(document.getElementById('speedSlider').value) || 40;
+            if (dir === 'X+') machineAPI.jog('X', +step, speed).catch(console.error);
+            else if (dir === 'X-') machineAPI.jog('X', -step, speed).catch(console.error);
+            else if (dir === 'Y+') machineAPI.jog('Y', +step, speed).catch(console.error);
+            else if (dir === 'Y-') machineAPI.jog('Y', -step, speed).catch(console.error);
+            else if (dir === 'Z+') machineAPI.jog('Z', +step, 10).catch(console.error);
+            else if (dir === 'Z-') machineAPI.jog('Z', -step, 10).catch(console.error);
+            else if (dir === 'home') machineAPI.goHome().catch(console.error);
+        }
+
+        function goOrigin() {
+            machineAPI.goOrigin().catch(console.error);
+        }
+
+        function goHome() {
+            machineAPI.goHome().catch(console.error);
+        }
+
+        function startMachine() {
+            if (isPausedLocally) {
+                // Reprendre depuis la pause
+                isPausedLocally = false;
+                setStatusUI('RUNNING');
+                machineAPI.resumeGcode().catch(console.error);
+                return;
+            }
+
+            if (gcodeLines.length === 0) { alert('Aucun G-code généré. Cliquez sur "Générer G-code" d\'abord.'); return; }
+
+            const txt = document.getElementById('textInput').value || 'Texte';
+            setStatusUI('RUNNING', 0);
+            machineAPI.runGcode(gcodeLines, 'Texte: ' + txt.substring(0, 15)).then(res => {
+                if (res && res.processedLines) {
+                    gcodeLines = res.processedLines;
+                    const gcLines = document.getElementById('gcLines');
+                    if (gcLines) gcLines.textContent = gcodeLines.length;
+                }
+            }).catch(e => {
+                alert('Erreur: ' + e);
+                console.error(e);
+            });
+        }
+
+        function togglePause() {
+            if (isPausedLocally) {
+                // Reprendre
+                isPausedLocally = false;
+                setStatusUI('RUNNING');
+                machineAPI.resumeGcode().catch(console.error);
+            } else {
+                // Mettre en pause — immédiat et persistant
+                isPausedLocally = true;
+                setStatusUI('PAUSED');
+                machineAPI.pauseGcode().catch(console.error);
+            }
+        }
+
+        function stopMachine() {
+            userStoppedManually = true; // Marque l'arrêt comme manuel
+            isPausedLocally = false; // Annule la pause locale
+            setStatusUI('STOPPED', 0);
+            window.currentGcodeIndex = 0;
+            const gcodeContainer = document.getElementById('gcodePreview');
+            if (gcodeContainer) Array.from(gcodeContainer.children).forEach(el => el.classList.remove('active'));
+            drawGrid();
+            machineAPI.stopGcode().catch(console.error);
+        }
+
+        function saveToHistory(overrideStatus) {
+            const title = document.getElementById('projectName').value || 'Projet Texte';
+            const payload = {
+                text: document.getElementById('textInput').value,
+                font: document.getElementById('fontSelect').value,
+                size: document.getElementById('fontSizeSlider').value,
+                align: document.getElementById('alignSelect').value,
+                spacing: document.getElementById('spacingSlider').value,
+                startX: document.getElementById('startXSlider').value,
+                startY: document.getElementById('startYSlider').value
+            };
+            const params = new URLSearchParams(window.location.search);
+            const loadId = params.get('load');
+            const projId = loadId ? parseInt(loadId) : Date.now();
+            const d = new Date();
+            const proj = {
+                id: projId,
+                title: title,
+                type: 'text',
+                preview: payload.text ? (payload.text.substring(0, 15) + (payload.text.length > 15 ? '...' : '')) : 'Vide',
+                date: d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                time: 'Automatique',
+                status: overrideStatus || 'Sauvegardé',
+                payload: payload
+            };
+            let hist = JSON.parse(localStorage.getItem('traceur_projects') || '[]');
+            const idx = hist.findIndex(p => p.id === projId);
+            if (idx >= 0) hist[idx] = proj;
+            else hist.unshift(proj);
+            if (hist.length > 50) hist = hist.slice(0, 50);
+            localStorage.setItem('traceur_projects', JSON.stringify(hist));
+
+            if (!loadId) {
+                window.history.replaceState({}, '', `${window.location.pathname}?load=${projId}`);
+            }
+
+            if (!overrideStatus) {
+                const btn = document.querySelector('button[onclick="saveToHistory()"]');
+                if (btn) {
+                    const old = btn.textContent;
+                    btn.textContent = '✔ Enregistré';
+                    btn.style.background = 'var(--green)'; btn.style.color = '#fff'; btn.style.borderColor = 'var(--green)';
+                    setTimeout(() => { btn.textContent = old; btn.style.background = ''; btn.style.color = 'var(--blue)'; btn.style.borderColor = 'var(--blue)'; }, 1500);
+                }
+            }
+        }
+
+        setTimeout(resizeCanvas, 50);
+    </script>
+    <div class="modal-overlay" id="modal-aide" onclick="closeModal(event,'aide')">
+        <div class="modal" style="max-width:560px;">
+            <button class="modal-close" onclick="closeModal(null,'aide')" data-i18n="modal-close">✕</button>
+            <h2 data-i18n="aide-title">Guide d'utilisation</h2>
+            <div class="guide-section">
+                <h3 class="guide-title o" data-i18n="aide-libre-title">Mode Libre :</h3>
+                <p class="guide-text" data-i18n="aide-libre-desc">Utilisez le joystick virtuel XY ainsi que les
+                    commandes Z pour déplacer le traceur manuellement. Vous pouvez également tracer des formes
+                    géométriques prédéfinies et ajuster la vitesse.</p>
+            </div>
+            <div class="guide-section">
+                <h3 class="guide-title b" data-i18n="aide-txt-title">Mode Saisie Texte :</h3>
+                <p class="guide-text" data-i18n="aide-txt-desc">Saisissez du texte au clavier et le système génère
+                    automatiquement les trajectoires et le G-code pour reproduire l'écriture en temps réel.</p>
+            </div>
+            <div class="guide-section">
+                <h3 class="guide-title g" data-i18n="aide-svg-title">Mode Import SVG :</h3>
+                <p class="guide-text" data-i18n="aide-svg-desc">Importez un fichier SVG créé avec Inkscape et le système
+                    convertit automatiquement les trajectoires vectorielles en G-code pour le traçage.</p>
+            </div>
+            <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal(null,'aide')"
+                data-i18n="aide-btn-close">Fermer</button>
+        </div>
+    </div>
+    <script>
+        function openModal(id) { document.getElementById('modal-' + id).classList.add('open'); }
+        function closeModal(e, id) {
+            if (!e || e.target === document.getElementById('modal-' + id))
+                document.getElementById('modal-' + id).classList.remove('open');
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape')
+                document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+        });
+    </script>
+</body>
+
+</html>

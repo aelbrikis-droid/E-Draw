@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Configuration — Traceur 3 Axes</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a4dbf;--blue-dk:#0f3494;--accent:#e8eef8;--text:#0d1b3e;--muted:#6b7fa3;--border:rgba(26,77,191,.15);--grid:rgba(26,77,191,.06);--bg:#f4f7fd;--card:rgba(255,255,255,.85);--shadow:0 8px 40px rgba(26,77,191,.13);--green:#16a34a;--red:#dc2626}
+body.dark{--bg:#0b0f1e;--text:#e2eaf8;--muted:#7a91c4;--border:rgba(100,150,255,.15);--grid:rgba(100,150,255,.05);--card:rgba(15,22,50,.85);--accent:#111827;--shadow:0 8px 40px rgba(0,0,0,.5);--green:#22c55e;--red:#f87171}
+html,body{height:100%;font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);transition:background .4s,color .4s;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+header{position:fixed;top:0;left:0;right:0;z-index:100;height:56px;display:flex;align-items:center;padding:0 20px;background:var(--card);border-bottom:1px solid var(--border);box-shadow:0 2px 12px rgba(26,77,191,.09);gap:12px;flex-shrink:0}
+body.dark header{background:rgba(15,22,50,.95)}
+.hL{display:flex;align-items:center;gap:8px}
+.hR{display:flex;align-items:center;gap:8px;margin-left:auto}
+.breadcrumb{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}
+.breadcrumb em{color:var(--muted);font-style:normal;font-weight:400;margin-right:4px}
+.hbtn{display:flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--text);cursor:pointer;transition:all .2s;text-decoration:none;white-space:nowrap}
+.hbtn:hover{border-color:var(--blue);color:var(--blue);background:rgba(26,77,191,.06)}
+.hbtn.danger{color:var(--red);border-color:rgba(220,38,38,.3)}
+.hbtn.danger:hover{border-color:var(--red);background:rgba(220,38,38,.05)}
+.logo-img{height:42px;object-fit:contain;transition:filter .4s}
+body.dark .logo-img{filter:brightness(1.1)}
+main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:90px 24px 40px}
+h1{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:2rem;letter-spacing:.04em;color:var(--blue);margin-bottom:6px}
+.sub{font-weight:300;font-size:.95rem;color:var(--muted);margin-bottom:28px}
+.tabs{display:flex;gap:4px;background:var(--accent);border-radius:12px;padding:5px;margin-bottom:28px;border:1px solid var(--border)}
+.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 16px;border-radius:9px;border:none;background:transparent;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.88rem;letter-spacing:.06em;color:var(--muted);cursor:pointer;transition:all .2s;text-transform:uppercase}
+.tab:hover{color:var(--blue)}
+.tab.active{background:var(--blue);color:#fff;box-shadow:0 4px 16px rgba(26,77,191,.3)}
+.card{background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:16px;padding:32px 36px;box-shadow:var(--shadow);margin-bottom:20px;position:relative;animation:rise .5s cubic-bezier(.22,1,.36,1) both}
+.card::before{content:'';position:absolute;top:-1px;left:32px;width:60px;height:3px;background:var(--blue);border-radius:0 0 4px 4px}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.ct{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.15rem;color:var(--blue);letter-spacing:.04em;margin-bottom:4px}
+.cd{font-size:.88rem;color:var(--muted);margin-bottom:24px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px}
+.field label{display:block;font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text);margin-bottom:8px}
+.field select,.field input{width:100%;padding:11px 14px;background:var(--accent);border:1px solid var(--border);border-radius:10px;font-family:'Barlow',sans-serif;font-size:.92rem;color:var(--text);outline:none;transition:border-color .2s;-webkit-appearance:none;appearance:none}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7fa3' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer}
+.field select:focus,.field input:focus{border-color:var(--blue)}
+.tr{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border)}
+.tr:last-child{border-bottom:none}
+.ti{flex:1}
+.tl{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.92rem;color:var(--blue);letter-spacing:.03em;margin-bottom:2px}
+.td{font-size:.82rem;color:var(--muted)}
+.tog{position:relative;width:48px;height:26px;cursor:pointer;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog .sl{position:absolute;inset:0;background:var(--border);border-radius:26px;transition:background .3s}
+.tog .sl::before{content:'';position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .3s;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.tog input:checked+.sl{background:var(--blue)}
+.tog input:checked+.sl::before{transform:translateX(22px)}
+.fbar{background:var(--card);backdrop-filter:blur(18px);border:1px solid var(--border);border-radius:16px;padding:18px 36px;display:flex;align-items:center;justify-content:flex-end;gap:14px;box-shadow:var(--shadow)}
+.bo{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:.88rem;letter-spacing:.1em;text-transform:uppercase;padding:11px 28px;border-radius:10px;border:1.5px solid var(--border);background:transparent;color:var(--text);cursor:pointer;transition:all .2s}
+.bo:hover{border-color:var(--blue);color:var(--blue)}
+.bf{display:inline-flex;align-items:center;gap:8px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.88rem;letter-spacing:.1em;text-transform:uppercase;padding:11px 28px;border-radius:10px;border:none;background:var(--blue);color:#fff;cursor:pointer;transition:all .2s;box-shadow:0 4px 24px rgba(26,77,191,.35)}
+.bf:hover{background:var(--blue-dk);transform:translateY(-1px);box-shadow:0 8px 32px rgba(26,77,191,.45)}
+.tc{display:none}.tc.active{display:block}
+</style>
+<script src="lang.js"></script>
+</head>
+<body>
+<header>
+<div class="hL"><a class="hbtn" href="modes.html">← <span data-i18n="nav-retour">Retour</span></a><span class="breadcrumb"><em>/</em><span data-i18n="conf-title">Configuration</span></span></div>
+<div class="hR"><a class="hbtn" href="index.html">⌂ <span data-i18n="nav-accueil">Accueil</span></a><button class="hbtn" data-i18n="nav-help">? Aide</button><button class="hbtn danger" onclick="window.location='index.html'" data-i18n="nav-quit">✕ Quitter</button><button class="hbtn" onclick="toggleDark()" id="darkBtn" data-i18n="btn-dark">🌙 Sombre</button><img class="logo-img" src="logo.png" alt="UM6P – EMINES"/></div>
+</header>
+<main>
+<h1 data-i18n="conf-title">Paramètres</h1>
+<p class="sub" data-i18n="conf-sub">Configuration de la machine et de l'application</p>
+<div class="tabs">
+<button class="tab active" onclick="sw('con',this)" data-i18n="conf-tab-con">≈ Connexion</button>
+<button class="tab" onclick="sw('mac',this)" data-i18n="conf-tab-mac">⊛ Machine</button>
+<button class="tab" onclick="sw('perf',this)" data-i18n="conf-tab-perf">⚡ Performance</button>
+<button class="tab" onclick="sw('sec',this)" data-i18n="conf-tab-sec">⊘ Sécurité</button>
+<button class="tab" onclick="sw('ui',this)" data-i18n="conf-tab-ui">◧ Interface</button>
+</div>
+
+<div class="tc active" id="t-con"><div class="card">
+<div class="ct" data-i18n="conf-conn-title">Configuration de la Connexion</div>
+<div class="cd" data-i18n="conf-conn-desc">Paramètres de communication série avec la machine</div>
+<div class="row2">
+<div class="field"><label data-i18n="conf-conn-port">Port Série</label><select id="portSelect"><option>Chargement...</option></select></div>
+<div class="field"><label data-i18n="conf-conn-baud">Baud Rate</label><select id="baudSelect"><option>9600</option><option selected>115200</option><option>250000</option></select></div>
+</div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-conn-auto">Connexion Automatique</div><div class="td" data-i18n="conf-conn-auto-d">Se connecter automatiquement au démarrage</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-conn-re">Reconnexion Automatique</div><div class="td" data-i18n="conf-conn-re-d">Tenter de se reconnecter en cas de perte de connexion</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+</div></div>
+
+<div class="tc" id="t-mac"><div class="card">
+<div class="ct" data-i18n="conf-mac-title">Configuration de la Machine</div>
+<div class="cd" data-i18n="conf-mac-desc">Paramètres physiques et limites de la machine</div>
+<div class="row3">
+<div class="field"><label data-i18n="conf-mac-xlim">Limite X (mm)</label><input type="number" value="300"></div>
+<div class="field"><label data-i18n="conf-mac-ylim">Limite Y (mm)</label><input type="number" value="300"></div>
+<div class="field"><label data-i18n="conf-mac-zlim">Limite Z (mm)</label><input type="number" value="100"></div>
+</div>
+<div class="row2">
+<div class="field"><label data-i18n="conf-mac-type">Type de Machine</label><select><option selected>Cartésienne (XYZ)</option><option>CoreXY</option><option>Delta</option></select></div>
+<div class="field"><label data-i18n="conf-mac-firm">Firmware</label><select><option selected>Marlin</option><option>GRBL</option><option>Smoothieware</option></select></div>
+</div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-mac-home">Home au Démarrage</div><div class="td" data-i18n="conf-mac-home-d">Effectuer G28 automatiquement après connexion</div></div><label class="tog"><input type="checkbox" id="autoHomeCheck" checked><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl">Homing Manuel</div><div class="td">Lancer la procédure de Homing (G28) immédiatement sur la machine</div></div><button class="bo" style="border-color:var(--blue); color:var(--blue); font-weight:700; padding:8px 16px;" onclick="doHoming()">🏠 Lancer Homing</button></div>
+</div></div>
+
+<div class="tc" id="t-perf"><div class="card">
+<div class="ct" data-i18n="conf-perf-title">Paramètres de Performance</div>
+<div class="cd" data-i18n="conf-perf-desc">Vitesses et accélérations par défaut</div>
+<div class="row2">
+<div class="field"><label data-i18n="conf-perf-vdef">Vitesse par défaut (mm/s)</label><input type="number" value="40"></div>
+<div class="field"><label data-i18n="conf-perf-vdep">Vitesse de déplacement (mm/s)</label><input type="number" value="40"></div>
+</div>
+<div class="row2">
+<div class="field"><label data-i18n="conf-perf-acc">Accélération (mm/s²)</label><input type="number" value="100"></div>
+<div class="field"><label data-i18n="conf-perf-jerk">Jerk (mm/s)</label><input type="number" value="10"></div>
+</div>
+<div class="field" style="margin-bottom:0"><label data-i18n="conf-perf-res">Résolution par défaut</label><select><option selected>0.05 mm (Haute précision)</option><option>0.1 mm (Standard)</option><option>0.2 mm (Rapide)</option></select></div>
+</div></div>
+
+<div class="tc" id="t-sec"><div class="card">
+<div class="ct" data-i18n="conf-sec-title">Sécurité</div>
+<div class="cd" data-i18n="conf-sec-desc">Paramètres de sécurité et limites</div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-sec-lim">Limites Logicielles</div><div class="td" data-i18n="conf-sec-lim-d">Empêcher les déplacements au-delà des limites définies</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-sec-end">Vérification des Fins de Course</div><div class="td" data-i18n="conf-sec-end-d">Vérifier les endstops avant chaque mouvement</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-sec-emg">Confirmation Arrêt d'Urgence</div><div class="td" data-i18n="conf-sec-emg-d">Demander confirmation avant d'arrêter la machine</div></div><label class="tog"><input type="checkbox"><span class="sl"></span></label></div>
+<div class="field" style="margin-top:18px"><label data-i18n="conf-sec-tout">Timeout de Connexion (secondes)</label><input type="number" value="10800"></div>
+</div></div>
+
+<div class="tc" id="t-ui"><div class="card">
+<div class="ct" data-i18n="conf-tab-ui">Interface Utilisateur</div>
+<div class="cd">Personnalisation de l'interface</div>
+<div class="field" style="margin-bottom:16px"><label data-i18n="conf-theme">Thème</label><select id="themeSelect"><option value="Clair" data-i18n="btn-light">Clair</option><option value="Sombre" data-i18n="btn-dark">Sombre</option></select></div>
+<div class="field" style="margin-bottom:16px"><label data-i18n="conf-lang">Langue</label><select id="langSelect"><option value="fr">Français</option><option value="en">English</option></select></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-notif">Notifications</div><div class="td" data-i18n="conf-notif-desc">Afficher les notifications pour les événements importants</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-sounds">Sons</div><div class="td" data-i18n="conf-sounds-desc">Émettre un son pour les alertes et confirmations</div></div><label class="tog"><input type="checkbox"><span class="sl"></span></label></div>
+<div class="tr"><div class="ti"><div class="tl" data-i18n="conf-anim">Animations</div><div class="td" data-i18n="conf-anim-desc">Activer les animations de l'interface</div></div><label class="tog"><input type="checkbox" checked><span class="sl"></span></label></div>
+</div></div>
+
+<div class="fbar">
+<button class="bo" onclick="alert('Paramètres réinitialisés')" data-i18n="conf-btn-reset">Réinitialiser</button>
+<button class="bf" onclick="saveAndConnect()" data-i18n="conf-btn-save">💾 Enregistrer et Connecter</button>
+</div>
+</main>
+<script src="api.js?v=3"></script>
+<script>
+// -- Theme Management --
+const isDark = localStorage.getItem('darkMode') === 'true';
+if(isDark) document.body.classList.add('dark');
+const themeSel = document.getElementById('themeSelect');
+if(themeSel) themeSel.value = isDark ? 'Sombre' : 'Clair';
+
+function toggleDark(){
+    document.body.classList.toggle('dark');
+    const d = document.body.classList.contains('dark');
+    document.getElementById('darkBtn').textContent = d ? '☀️ Clair' : '🌙 Sombre';
+    localStorage.setItem('darkMode', d);
+    if(themeSel) themeSel.value = d ? 'Sombre' : 'Clair';
+}
+if(isDark) document.getElementById('darkBtn').textContent='☀️ Clair';
+
+if(themeSel) {
+    themeSel.addEventListener('change', (e) => {
+        const wantsDark = e.target.value === 'Sombre';
+        if(wantsDark !== document.body.classList.contains('dark')) {
+            toggleDark();
+        }
+    });
+}
+
+// -- Language Management --
+const langSel = document.getElementById('langSelect');
+if(langSel) {
+    langSel.value = localStorage.getItem('lang') || 'fr';
+    langSel.addEventListener('change', (e) => {
+        localStorage.setItem('lang', e.target.value);
+        if(typeof applyGlobalLanguage === 'function') {
+            applyGlobalLanguage();
+        }
+    });
+}
+
+function sw(id,btn){
+    document.querySelectorAll('.tc').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('t-'+id).classList.add('active');
+    btn.classList.add('active')
+}
+
+// -- API Integration --
+window.addEventListener('DOMContentLoaded', async () => {
+    machineAPI.init();
+    try {
+        const data = await machineAPI.getPorts();
+        const sel = document.getElementById('portSelect');
+        sel.innerHTML = '';
+        if (data.ports && data.ports.length > 0) {
+            data.ports.forEach(p => {
+                const opt = document.createElement('option');
+                // p est un objet {port: "COM3", desc: "..."}
+                opt.value = p.port || p;
+                opt.textContent = p.port ? `${p.port} (${p.desc})` : p;
+                sel.appendChild(opt);
+            });
+        } else {
+            sel.innerHTML = '<option>Aucun port (Simulation)</option>';
+        }
+    } catch (e) {
+        document.getElementById('portSelect').innerHTML = '<option>Erreur API</option>';
+    }
+});
+
+async function saveAndConnect() {
+    const port = document.getElementById('portSelect').value;
+    const baud = parseInt(document.getElementById('baudSelect').value) || 115200;
+    const autoHome = document.getElementById('autoHomeCheck') ? document.getElementById('autoHomeCheck').checked : true;
+    
+    if (port.includes('Aucun') || port.includes('Erreur')) {
+        alert('Paramètres sauvegardés (Mode Simulation).');
+        return;
+    }
+    
+    try {
+        const res = await machineAPI.connectPort(port, baud, autoHome);
+        if (res.success) {
+            alert('✅ Connecté à ' + port + ' avec succès !');
+        } else {
+            alert('❌ Échec de la connexion à ' + port);
+        }
+    } catch (e) {
+        alert('Erreur réseau lors de la connexion.');
+    }
+}
+
+async function doHoming() {
+    try {
+        const res = await machineAPI.goHome();
+        if (res && res.success !== false) {
+            alert('🏠 Procédure de Homing (G28) lancée avec succès !');
+        } else {
+            alert('❌ Échec : la machine n\'est peut-être pas connectée.');
+        }
+    } catch (e) {
+        alert('❌ Erreur de communication réseau lors de la demande de Homing.');
+    }
+}
+</script>
+</body>
+</html>

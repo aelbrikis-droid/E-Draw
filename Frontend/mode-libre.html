@@ -1,0 +1,3517 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mode Libre — Traceur 3 Axes</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;1,300&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --blue: #1a4dbf;
+      --blue-dk: #0f3494;
+      --accent: #e8eef8;
+      --text: #0d1b3e;
+      --muted: #6b7fa3;
+      --border: rgba(26, 77, 191, 0.15);
+      --grid: rgba(26, 77, 191, 0.06);
+      --bg: #f4f7fd;
+      --card: rgba(255, 255, 255, 0.85);
+      --shadow: 0 8px 40px rgba(26, 77, 191, 0.13);
+      --green-c: #16a34a;
+      --orange-c: #ea580c;
+      --red-c: #dc2626;
+    }
+
+    body.dark {
+      --bg: #0b0f1e;
+      --text: #e2eaf8;
+      --muted: #7a91c4;
+      --border: rgba(100, 150, 255, 0.15);
+      --grid: rgba(100, 150, 255, 0.05);
+      --card: rgba(15, 22, 50, 0.85);
+      --accent: #111827;
+      --shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+      --green-c: #22c55e;
+      --orange-c: #fb923c;
+      --red-c: #f87171;
+    }
+
+    html,
+    body {
+      height: 100%;
+      font-family: 'Barlow', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.4s, color 0.4s;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow);
+      z-index: 50;
+      position: relative;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .breadcrumb {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    .breadcrumb em {
+      color: var(--muted);
+      font-style: normal;
+      font-weight: 400;
+      margin-right: 4px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .hbtn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .hbtn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--accent);
+    }
+
+    .hbtn.danger:hover {
+      border-color: var(--red-c);
+      color: var(--red-c);
+    }
+
+    .hbtn.retour {
+      background: var(--card);
+      font-weight: 500;
+    }
+
+    .logo-img {
+      height: 36px;
+      object-fit: contain;
+    }
+
+    body.dark .logo-img {
+      filter: brightness(1.1);
+    }
+
+    /* ── LAYOUT ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 220px 1fr 280px;
+      height: calc(100vh - 56px);
+      gap: 20px;
+      padding: 20px;
+      overflow: hidden;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Floating Card Base Styles */
+    .left-panel,
+    .center-panel,
+    .right-panel {
+      background: var(--card);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .left-panel::before,
+    .center-panel::before,
+    .right-panel::before {
+      content: '';
+      position: absolute;
+      top: 0px;
+      left: 24px;
+      width: 60px;
+      height: 3px;
+      background: var(--blue);
+      border-radius: 0 0 4px 4px;
+      z-index: 10;
+    }
+
+    /* ── LEFT PANEL ── */
+    .left-panel {
+      overflow-y: auto;
+      padding: 16px 14px;
+      gap: 12px;
+    }
+
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .section-title .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      flex-shrink: 0;
+    }
+
+    .section-title .dot.red {
+      background: var(--red-c);
+    }
+
+    .param-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .param-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    select {
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      min-width: 80px;
+    }
+
+    .joystick-xy {
+      display: grid;
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(3, 40px);
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .jbtn {
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.12s;
+      color: var(--text);
+      user-select: none;
+    }
+
+    .jbtn:hover {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+      transform: scale(1.05);
+    }
+
+    .jbtn:active {
+      transform: scale(0.96);
+    }
+
+    .jbtn.home {
+      font-size: 0.9rem;
+      background: var(--card);
+      border-color: var(--border);
+    }
+
+    .jbtn.home:hover {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    /* Axe Z */
+    .axe-z-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .zbtn {
+      flex: 1;
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 0;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .zbtn span {
+      font-size: 0.85rem;
+    }
+
+    .zbtn:hover {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .zbtn:active {
+      transform: scale(0.97);
+    }
+
+    .z-pos-box {
+      flex: 1;
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      text-align: center;
+    }
+
+    .z-pos-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .z-pos-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1.05rem;
+      color: var(--orange-c);
+      font-weight: 700;
+    }
+
+    .z-pos-unit {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    /* Position temps réel */
+    .pos-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pos-row {
+      display: flex;
+      align-items: center;
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      gap: 8px;
+    }
+
+    .pos-axis {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 800;
+      font-size: 0.85rem;
+      width: 16px;
+      text-align: center;
+    }
+
+    .pos-axis.x {
+      color: var(--red-c);
+    }
+
+    .pos-axis.y {
+      color: var(--green-c);
+    }
+
+    .pos-axis.z {
+      color: var(--blue);
+    }
+
+    .pos-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.82rem;
+      flex: 1;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .pos-unit {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Vitesse slider */
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--blue);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .slider-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.9rem;
+      color: var(--blue);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    /* ── CENTER PANEL ── */
+    .center-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 12px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .tool-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .tool-btn.danger {}
+
+    .tool-btn.danger:hover {
+      border-color: var(--red-c);
+      color: var(--red-c);
+    }
+
+    .toolbar-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    .gcode-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 14px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .gcode-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .gcode-btn.generate {
+      background: rgba(26, 77, 191, 0.1);
+      color: var(--blue);
+      border-color: var(--blue);
+      font-weight: 700;
+    }
+
+    .gcode-btn.generate:hover {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .opti-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .opti-label:hover {
+      color: var(--text);
+    }
+
+    /* Canvas area */
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--card);
+      margin: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Inner canvas element sized by JS to match paper ratio */
+    #drawCanvas {
+      display: block;
+      cursor: crosshair;
+      border-radius: 6px;
+      touch-action: none;
+    }
+
+    /* Opacity slider */
+    .opacity-bar {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 7px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .opacity-bar input[type=range] {
+      flex: 0 0 120px;
+    }
+
+    /* Bottom control bar */
+    .control-bar {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cbtn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 1.5px solid;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .cbtn.start {
+      border-color: #0f766e;
+      color: #0f766e;
+      background: #f0fdfa;
+    }
+
+    .cbtn.start:hover {
+      background: #0f766e;
+      color: #fff;
+    }
+
+    .cbtn.pause {
+      border-color: #ca8a04;
+      color: #ca8a04;
+      background: #fefce8;
+    }
+
+    .cbtn.pause:hover {
+      background: #ca8a04;
+      color: #fff;
+    }
+
+    .cbtn.stop {
+      border-color: #e11d48;
+      color: #e11d48;
+      background: #fff1f2;
+    }
+
+    .cbtn.stop:hover {
+      background: #e11d48;
+      color: #fff;
+    }
+
+    .cbtn.origin {
+      border-color: #64748b;
+      color: #64748b;
+      background: #f8fafc;
+    }
+
+    .cbtn.origin:hover {
+      background: #64748b;
+      color: #fff;
+    }
+
+    body.dark .cbtn.start {
+      background: rgba(15, 118, 110, 0.15);
+      border-color: #14b8a6;
+      color: #14b8a6
+    }
+
+    body.dark .cbtn.start:hover {
+      background: #14b8a6;
+      color: #000
+    }
+
+    body.dark .cbtn.pause {
+      background: rgba(202, 138, 4, 0.15);
+      border-color: #facc15;
+      color: #facc15
+    }
+
+    body.dark .cbtn.pause:hover {
+      background: #facc15;
+      color: #000
+    }
+
+    body.dark .cbtn.stop {
+      background: rgba(225, 29, 72, 0.15);
+      border-color: #fb7185;
+      color: #fb7185
+    }
+
+    body.dark .cbtn.stop:hover {
+      background: #fb7185;
+      color: #000
+    }
+
+    body.dark .cbtn.origin {
+      background: rgba(100, 116, 139, 0.15);
+      border-color: #94a3b8;
+      color: #94a3b8
+    }
+
+    body.dark .cbtn.origin:hover {
+      background: #94a3b8;
+      color: #000
+    }
+
+    .cbtn .cico {
+      font-size: 0.85rem;
+    }
+
+    .status-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green-c);
+    }
+
+    /* ── RIGHT PANEL ── */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .rp-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 10px 14px 6px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dot.green {
+      background: var(--green-c);
+    }
+
+    /* Mode toggle buttons */
+    .mode-btn {
+      flex: 1;
+      padding: 5px 8px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.72rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mode-btn.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    .mode-btn:hover:not(.active) {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    /* G-code current */
+    .gcode-current {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      padding: 4px 0;
+      color: var(--muted);
+    }
+
+    /* Shapes grid */
+    .shapes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .shape-btn {
+      padding: 7px 6px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .shape-btn:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--accent);
+    }
+
+    /* Mini map preview */
+    .preview-wrap {
+      flex: 2;
+      min-height: 280px;
+      position: relative;
+      background: var(--card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .preview-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 1/1;
+    }
+
+    .preview-axes {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    /* Info cards row — compact */
+    .info-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--border);
+    }
+
+    .info-card {
+      padding: 6px 12px;
+      border-right: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    .info-card:last-child {
+      border-right: none;
+    }
+
+    .info-card-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1px;
+    }
+
+    .info-card-val {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .info-card-unit {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-family: 'Barlow', sans-serif;
+    }
+
+    /* Arduino status — compact */
+    .arduino-bar {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .arduino-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .arduino-val {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+    }
+
+    .led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green-c);
+      box-shadow: 0 0 5px var(--green-c);
+      flex-shrink: 0;
+    }
+
+    .arduino-state {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    /* G-code panel — élargi */
+    .gcode-panel {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex: 3;
+      min-height: 0;
+    }
+
+    .gcode-header {
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .gcode-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gcode-line {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .gcode-line.active {
+      color: var(--blue);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 44px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      position: relative;
+      animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      color: var(--blue);
+    }
+
+    .modal p {
+      font-size: 0.93rem;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .modal-close:hover {
+      color: var(--text);
+    }
+
+    .guide-section {
+      margin-bottom: 16px;
+    }
+
+    .guide-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.03em;
+      margin-bottom: 4px;
+    }
+
+    .guide-title.o {
+      color: var(--orange-c);
+    }
+
+    .guide-title.b {
+      color: var(--blue);
+    }
+
+    .guide-title.g {
+      color: var(--green-c);
+    }
+
+    .guide-text {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .btn-secondary {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 24px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .btn-primary {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 24px;
+      border-radius: 8px;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.18s;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-dark);
+    }
+
+    /* ── AIR WRITING ── */
+    .tool-btn.airwriting-active {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 0 14px rgba(26, 77, 191, 0.5);
+      animation: aw-pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes aw-pulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 10px rgba(26, 77, 191, 0.35);
+      }
+
+      50% {
+        box-shadow: 0 0 24px rgba(26, 77, 191, 0.75);
+      }
+    }
+
+    /* ── Overlay principal ── */
+    .aw-overlay {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      bottom: auto;
+      width: 272px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      pointer-events: none;
+      box-shadow: var(--shadow), 0 0 0 2px rgba(26, 77, 191, 0.12);
+      transition: opacity 0.2s;
+    }
+
+    .aw-overlay.visible {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    /* Header barre bleue */
+    .aw-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--blue);
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #fff;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .aw-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      flex-shrink: 0;
+      animation: aw-blink 1s ease-in-out infinite;
+    }
+
+    @keyframes aw-blink {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    .aw-live-dot.connecting {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    .aw-live-dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+      animation: none;
+    }
+
+    .aw-header-title {
+      flex: 1;
+    }
+
+    .aw-header-status {
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      opacity: 0.85;
+    }
+
+    /* Canvas webcam + dessin */
+    #awThumb {
+      width: 100%;
+      display: block;
+      background: #000;
+      aspect-ratio: 4/3;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Zone info geste */
+    .aw-gesture-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--accent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .aw-gesture-icon {
+      font-size: 1.15rem;
+      transition: transform 0.18s;
+    }
+
+    .aw-gesture-icon.active {
+      transform: scale(1.3);
+    }
+
+    .aw-gesture-text {
+      flex: 1;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .aw-gesture-badge {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .aw-gesture-badge.draw {
+      background: rgba(74, 222, 128, .18);
+      color: #16a34a;
+    }
+
+    .aw-gesture-badge.hover {
+      background: rgba(251, 191, 36, .18);
+      color: #b45309;
+    }
+
+    .aw-gesture-badge.erase {
+      background: rgba(248, 113, 113, .18);
+      color: #dc2626;
+    }
+
+    .aw-gesture-badge.idle {
+      background: var(--accent);
+      color: var(--muted);
+    }
+
+    /* Légende compacte */
+    .aw-legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px 6px;
+      padding: 7px 12px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .aw-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .aw-legend-key {
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    /* Bouton arrêt */
+    .aw-stop-btn {
+      margin: 8px 12px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: transparent;
+      border: 1.5px solid var(--red-c);
+      color: var(--red-c);
+      border-radius: 7px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      pointer-events: auto;
+      width: calc(100% - 24px);
+    }
+
+    .aw-stop-btn:hover {
+      background: var(--red-c);
+      color: #fff;
+    }
+
+    /* Message erreur */
+    .aw-error-msg {
+      font-family: 'Barlow', sans-serif;
+      font-size: 0.78rem;
+      color: var(--red-c);
+      line-height: 1.5;
+      text-align: center;
+      padding: 10px 12px;
+    }
+  </style>
+  <script src="lang.js"></script>
+</head>
+
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <a class="hbtn retour" href="modes.html">← <span data-i18n="nav-retour">Retour</span></a>
+      <span class="breadcrumb"><em>/</em> <span data-i18n="libre-title">Mode Libre</span></span>
+    </div>
+    <div class="header-right">
+      <a class="hbtn" href="index.html">⌂ <span data-i18n="nav-accueil">Accueil</span></a>
+      <button class="hbtn" onclick="openModal('aide')" data-i18n="nav-help">? Aide</button>
+      <a class="hbtn" href="configuration.html" data-i18n="nav-config">⚙ Config</a>
+      <button class="hbtn danger" onclick="openModal('quitter')" data-i18n="nav-quit">✕ Quitter</button>
+      <button class="hbtn" onclick="toggleDark()" id="darkBtn">
+        <span id="modeIcon">🌙</span>
+        <span id="modeLabel" data-i18n="btn-dark">Mode Sombre</span>
+      </button>
+      <img class="logo-img" src="logo.png" alt="UM6P – EMINES" />
+    </div>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+
+    <!-- ── LEFT PANEL ── -->
+    <div class="left-panel">
+
+      <!-- Joystick XYZ -->
+      <div class="panel-section">
+        <div class="section-title"><span class="dot"></span> <span data-i18n="panel-joy">Joystick XYZ</span></div>
+
+
+
+        <div class="param-row">
+          <span class="param-label" data-i18n="panel-jog">Pas Jog (mm)</span>
+          <select id="jogStep">
+            <option>0.1</option>
+            <option>0.5</option>
+            <option selected>1</option>
+            <option>5</option>
+            <option>10</option>
+          </select>
+        </div>
+
+        <div class="param-label" style="margin-top:4px;" data-i18n="panel-dep">Déplacement XY</div>
+        <div class="joystick-xy">
+          <div></div>
+          <button class="jbtn" onclick="jog('Y+')">▲</button>
+          <div></div>
+          <button class="jbtn" onclick="jog('X-')">◀</button>
+          <button class="jbtn home" onclick="jog('home')" title="Home">△</button>
+          <button class="jbtn" onclick="jog('X+')">▶</button>
+          <div></div>
+          <button class="jbtn" onclick="jog('Y-')">▼</button>
+          <div></div>
+        </div>
+        <button class="zbtn"
+          style="flex:none; width:100%; margin-top:6px; margin-bottom:6px; flex-direction:row; justify-content:center; gap:6px; padding:8px 0;"
+          onclick="machineAPI.setXYZero(this);"
+          data-i18n="panel-setxy" title="Définit la position actuelle comme point de départ (0,0) du dessin">
+          🎯 Set XY=0
+        </button>
+
+        <div class="param-label" style="margin-top:4px;" data-i18n="panel-axez">Axe Z</div>
+        <div class="axe-z-row">
+          <button class="zbtn" onclick="jogZ(1)"><span>▲</span>Z+</button>
+          <button class="zbtn" onclick="jogZ(-1)"><span>▼</span>Z-</button>
+          <div class="z-pos-box">
+            <div class="z-pos-label">Z POS</div>
+            <div class="z-pos-val" id="zPosDisp">0.000</div>
+            <div class="z-pos-unit">mm</div>
+          </div>
+        </div>
+        <button class="zbtn"
+          style="flex:none; width:100%; margin-top:6px; flex-direction:row; justify-content:center; gap:6px; padding:8px 0;"
+          onclick="machineAPI.setZZero(this);"
+          data-i18n="panel-setz" title="Descendez jusqu'au contact, puis cliquez ici">
+          🎯 Set Z=0
+        </button>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Position temps réel -->
+      <div class="panel-section">
+        <div class="section-title"><span class="dot red"></span> <span data-i18n="panel-pos">Position Temps Réel</span>
+        </div>
+        <div class="pos-grid">
+          <div class="pos-row">
+            <span class="pos-axis x">X</span>
+            <span class="pos-val" id="posX">0.000</span>
+            <span class="pos-unit">mm</span>
+          </div>
+          <div class="pos-row">
+            <span class="pos-axis y">Y</span>
+            <span class="pos-val" id="posY">0.000</span>
+            <span class="pos-unit">mm</span>
+          </div>
+          <div class="pos-row">
+            <span class="pos-axis z">Z</span>
+            <span class="pos-val" id="posZ">0.000</span>
+            <span class="pos-unit">mm</span>
+          </div>
+        </div>
+      </div>
+
+
+
+      <!-- Vitesse -->
+      <div class="panel-section">
+        <div class="section-title">Vitesse (RPM)</div>
+        <div class="slider-wrap">
+          <input type="range" min="10" max="1000" step="10" value="60" id="speedSlider"
+            oninput="onSpeedSliderChangeLibre(this.value)" />
+          <div class="param-row">
+            <span class="param-label">Valeur</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" id="speedVal" value="60" min="10" max="1000"
+                style="width:58px;padding:2px 6px;border:1px solid var(--border);border-radius:5px;background:var(--accent);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:0.88rem;font-weight:700;text-align:right;outline:none;"
+                oninput="onSpeedInputChangeLibre(this.value)" />
+              <span class="param-label">RPM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Formes Suggérées -->
+      <div class="panel-section">
+        <div class="section-title">Formes Suggérées</div>
+        <div class="shapes-grid">
+          <button class="shape-btn" onclick="drawShape('circle')">● Cercle</button>
+          <button class="shape-btn" onclick="drawShape('square')">■ Carré</button>
+          <button class="shape-btn" onclick="drawShape('triangle')">▲ Triangle</button>
+          <button class="shape-btn" onclick="drawShape('cross')">✚ Croix</button>
+          <button class="shape-btn" onclick="drawShape('star')">★ Étoile</button>
+          <button class="shape-btn" onclick="drawShape('sine')">∿ Sinusoïde</button>
+          <button class="shape-btn" onclick="drawShape('signature')">✍️ E-Draw</button>
+        </div>
+      </div>
+
+    </div><!-- end left-panel -->
+
+    <!-- ── CENTER PANEL ── -->
+    <div class="center-panel">
+      <!-- Toolbar Ligne 1 : Outils principaux & Fichier -->
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Outil :</span>
+          <button class="tool-btn active" id="tool-stylo" onclick="setTool('stylo')">✏️ Stylo</button>
+          <div class="toolbar-sep"></div>
+          <button class="tool-btn" id="tool-airwriting" onclick="toggleAirWriting()"
+            title="Dessiner dans les airs avec votre main via webcam">✋ Air Writing</button>
+          <div class="toolbar-sep"></div>
+          <button class="tool-btn danger" onclick="clearCanvas()">✕ Effacer</button>
+        </div>
+
+        <div class="toolbar-group" style="margin-left: auto;">
+          <input type="text" id="projectName" value="Projet Libre"
+            style="padding:4px 8px; border-radius:4px; border:1px solid var(--border); background:var(--accent); color:var(--text); font-family:Barlow, sans-serif; font-size:0.75rem; width:100px; outline:none;">
+          <button class="tool-btn" style="border-color:var(--blue); color:var(--blue); background:transparent;"
+            onclick="saveToHistory()">💾 Sauvegarder</button>
+        </div>
+      </div>
+
+      <!-- Toolbar Ligne 2 : Formes & Options -->
+      <div class="toolbar"
+        style="background: var(--card); border-bottom: 1px solid var(--border); padding-top: 4px; padding-bottom: 8px;">
+        <div class="toolbar-group">
+          <span class="toolbar-label">Formes :</span>
+          <button class="tool-btn" id="tool-ligne" onclick="setTool('ligne')">/ Ligne</button>
+          <button class="tool-btn" id="tool-rect" onclick="setTool('rect')">□ Rect</button>
+          <button class="tool-btn" id="tool-cercle" onclick="setTool('cercle')">○ Cercle</button>
+          <div class="toolbar-sep"></div>
+          <label class="opti-label" style="margin-left: 4px;">
+            <input type="checkbox" id="check-grille" checked onchange="toggleGrid()"> Grille
+          </label>
+          <div class="toolbar-sep"></div>
+          <label class="opti-label" style="margin-left: 2px;">
+            <input type="checkbox" id="check-trace" checked onchange="toggleTrace()"> Tracé
+          </label>
+
+        </div>
+
+        <div class="toolbar-group">
+          <div class="toolbar-sep"></div>
+          <span class="toolbar-label" style="margin-left:4px; font-weight:700; color:var(--muted);">📄 Format :</span>
+          <select id="workFormat" onchange="resize()"
+            style="background:var(--accent);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:'Barlow',sans-serif;font-size:0.8rem;padding:3px 6px;">
+            <option value="300x300">Max (300x300 mm)</option>
+
+            <option value="210x297">A4 Portrait</option>
+            <option value="297x210">A4 Paysage</option>
+            <option value="148x210">A5 Portrait</option>
+            <option value="210x148">A5 Paysage</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Drawing canvas -->
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="drawCanvas"></canvas>
+
+        <!-- ── AIR WRITING OVERLAY ── -->
+        <div class="aw-overlay" id="awOverlay">
+
+          <!-- Header barre bleue -->
+          <div class="aw-header">
+            <div class="aw-live-dot connecting" id="awLiveDot"></div>
+            <span class="aw-header-title">Air Writing</span>
+            <span class="aw-header-status" id="awStatusLabel">Connexion…</span>
+          </div>
+
+          <!-- Canvas webcam + dessin superposé -->
+          <canvas id="awThumb"></canvas>
+
+        </div>
+      </div>
+
+      <!-- Opacity -->
+      <div class="opacity-bar">
+        <span>Opacité</span>
+        <input type="range" min="0" max="100" value="80" id="opacitySlider" oninput="document.getElementById('opacityVal').textContent=this.value+'%'; if(window.updateOpacity) window.updateOpacity(this.value);" />
+        <span id="opacityVal"
+          style="font-family:'Share Tech Mono',monospace;font-size:0.82rem;color:var(--blue);font-weight:700;min-width:32px;">80%</span>
+      </div>
+
+      <!-- Controls -->
+      <div class="control-bar">
+        <button class="cbtn start" onclick="startMachine()"><span class="cico">▶</span> Démarrer</button>
+        <button class="cbtn pause" onclick="pauseMachine()"><span class="cico">⏸</span> Pause</button>
+        <button class="cbtn stop" onclick="stopMachine()"><span class="cico">■</span> Arrêter</button>
+        <button class="cbtn origin" onclick="goOrigin()"><span class="cico">⟳</span> Origine</button>
+        <div class="status-right">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText">PRÊT</span>
+          <span style="margin-left:8px;" id="statusPct">0%</span>
+        </div>
+      </div>
+    </div><!-- end center-panel -->
+
+    <!-- ── RIGHT PANEL ── -->
+    <div class="right-panel">
+      <div class="rp-title"><span class="dot green"></span> Visualisation Temps Réel</div>
+      <div class="preview-wrap">
+        <canvas class="preview-canvas" id="previewCanvas"></canvas>
+      </div>
+
+      <div class="info-row">
+        <div class="info-card">
+          <div class="info-card-label">Temps Estimé</div>
+          <div class="info-card-val"><span id="timeVal">00:00</span> <span class="info-card-unit">min:sec</span></div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">Lignes GC</div>
+          <div class="info-card-val"><span id="gcLines">0</span> <span class="info-card-unit">commandes</span></div>
+        </div>
+      </div>
+
+      <div class="arduino-bar">
+        <div class="arduino-label">Connexion Arduino</div>
+        <div class="arduino-val">
+          <div class="led" id="arduLed"></div>
+          <span id="arduPort">COM · 115200 baud</span>
+        </div>
+        <div class="arduino-state" style="margin-left:auto" id="arduState">NON CONNECTÉ</div>
+      </div>
+
+      <div class="gcode-panel">
+        <div class="gcode-header">G-Code Généré</div>
+        <div class="gcode-list" id="gcodeList">
+          <div class="gcode-line" style="color:var(--muted);font-style:italic;">Mode Libre — en attente...</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end workspace -->
+
+  <!-- MODAL AIDE -->
+  <div class="modal-overlay" id="modal-aide" onclick="closeModal(event,'aide')">
+    <div class="modal" style="max-width:560px;">
+      <button class="modal-close" onclick="closeModal(null,'aide')" data-i18n="modal-close">✕</button>
+      <h2 data-i18n="aide-title">Guide d'utilisation</h2>
+      <div class="guide-section">
+        <h3 class="guide-title o" data-i18n="aide-libre-title">Mode Libre :</h3>
+        <p class="guide-text" data-i18n="aide-libre-desc">Utilisez le joystick virtuel XY ainsi que les commandes Z pour
+          déplacer le traceur manuellement. Vous pouvez également tracer des formes géométriques prédéfinies et ajuster
+          la vitesse.</p>
+        <div class="guide-section">
+          <h3 class="guide-title p" style="color:var(--blue)">Mode Air Writing :</h3>
+          <p class="guide-text">Dessinez dans les airs avec votre main via la webcam.<br>
+            <b>☝️ Index</b> : Déplacer le curseur<br>
+            <b>✌️ 2 doigts</b> : Tracer<br>
+            <b>✊ Poing</b> : Effacer<br>
+            <b>🖐️ Autre (Main ouverte)</b> : En attente / Idle
+          </p>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-title b" data-i18n="aide-txt-title">Mode Saisie Texte :</h3>
+          <p class="guide-text" data-i18n="aide-txt-desc">Saisissez du texte au clavier et le système génère
+            automatiquement les trajectoires et le G-code pour reproduire l'écriture en temps réel.</p>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-title g" data-i18n="aide-svg-title">Mode Import SVG :</h3>
+          <p class="guide-text" data-i18n="aide-svg-desc">Importez un fichier SVG créé avec Inkscape et le système
+            convertit automatiquement les trajectoires vectorielles en G-code pour le traçage.</p>
+        </div>
+        <button class="btn-secondary" style="margin-top:8px;" onclick="closeModal(null,'aide')"
+          data-i18n="aide-btn-close">Fermer</button>
+      </div>
+    </div>
+
+    <!-- MODAL QUITTER -->
+    <div class="modal-overlay" id="modal-quitter" onclick="closeModal(event,'quitter')">
+      <div class="modal">
+        <button class="modal-close" onclick="closeModal(null,'quitter')" data-i18n="modal-close">✕</button>
+        <h2 data-i18n="quit-title">Quitter</h2>
+        <p data-i18n="quit-desc">Voulez-vous vraiment quitter l'application ?</p>
+        <br>
+        <div style="display:flex;gap:10px;justify-content:center;">
+          <button class="btn-secondary" onclick="closeModal(null,'quitter')" data-i18n="modal-cancel">Annuler</button>
+          <button class="btn-primary" onclick="window.location='index.html'"
+            data-i18n="modal-confirm">Confirmer</button>
+        </div>
+      </div>
+    </div>
+    <script src="api.js?v=4"></script>
+    <script>
+      window.addEventListener('DOMContentLoaded', () => {
+        machineAPI.init();
+
+        // ── Fonction unifiée mise à jour indicateur statut ──────────────────────
+        window.setStatusUI = function (status, pct) {
+          const STATES = {
+            'DISCONNECTED': { text: 'NON CONNECTÉ', color: '#dc2626', shadow: 'none', glow: false },
+            'IDLE': { text: 'PRÊT', color: '#16a34a', shadow: '0 0 6px #16a34a', glow: true },
+            'RUNNING': { text: 'EN COURS', color: '#1a4dbf', shadow: '0 0 10px #1a4dbf', glow: true },
+            'PAUSED': { text: 'PAUSE', color: '#f59e0b', shadow: '0 0 8px #f59e0b', glow: true },
+            'STOPPED': { text: 'ARRÊTÉ', color: '#dc2626', shadow: '0 0 6px #dc2626', glow: false },
+            'DONE': { text: 'TERMINÉ', color: '#16a34a', shadow: '0 0 10px #16a34a', glow: true },
+          };
+          const s = STATES[status] || { text: status, color: '#94a3b8', shadow: 'none' };
+          const dot = document.getElementById('statusDot');
+          const txt = document.getElementById('statusText');
+          const pctEl = document.getElementById('statusPct');
+          if (dot) { dot.style.background = s.color; dot.style.boxShadow = s.shadow; }
+          if (txt) txt.textContent = s.text;
+          if (pctEl && pct !== undefined) pctEl.textContent = pct.toFixed(1) + '%';
+          // Bouton pause
+          const btnP = document.querySelector('.cbtn.pause');
+          if (btnP) {
+            if (status === 'PAUSED') btnP.innerHTML = '<span class="cico">▶</span> Reprendre';
+            else btnP.innerHTML = '<span class="cico">⏸</span> Pause';
+          }
+        };
+
+        machineAPI.onStateUpdate = (state) => {
+          posX = state.x; posY = state.y; posZ = state.z;
+          document.getElementById('posX').textContent = posX.toFixed(3);
+          document.getElementById('posY').textContent = posY.toFixed(3);
+          document.getElementById('posZ').textContent = posZ.toFixed(3);
+          document.getElementById('zPosDisp').textContent = posZ.toFixed(3);
+
+          // Mise à jour statut uniquement si NON overridé localement
+          if (state.status === 'IDLE' || state.status === 'STOPPED' || state.status === 'ERROR') {
+            isPausedLocally = false;
+          }
+          const effectiveStatus = (isPausedLocally && state.status !== 'IDLE' && state.status !== 'STOPPED' && state.status !== 'ERROR')
+            ? 'PAUSED' : state.status;
+          setStatusUI(effectiveStatus);
+
+          const ardLed = document.getElementById('arduLed');
+          const ardPortText = document.getElementById('arduPort');
+          const ardStatusText = document.getElementById('arduState');
+          if (ardLed && ardPortText && ardStatusText) {
+            if (state.connected) {
+              ardLed.style.background = 'var(--green-c)';
+              ardLed.style.boxShadow = '0 0 5px var(--green-c)';
+              ardPortText.textContent = (state.port || 'COM') + ' · ' + (state.baud || '115200') + ' baud';
+              ardStatusText.textContent = 'GRBL · État : ' + state.status;
+            } else {
+              ardLed.style.background = 'var(--red-c)';
+              ardLed.style.boxShadow = '0 0 5px var(--red-c)';
+              ardPortText.textContent = 'Non connecté';
+              ardStatusText.textContent = 'Déconnecté';
+            }
+          }
+
+          drawPreview();
+        };
+
+        machineAPI.onProgress = (prog) => {
+          document.getElementById('statusPct').textContent = prog.progress.toFixed(1) + '%';
+
+          const list = document.getElementById('gcodeList');
+          Array.from(list.children).forEach((el, idx) => {
+            if (idx === prog.index - 1) {
+              el.classList.add('active');
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              el.classList.remove('active');
+            }
+          });
+          window.currentGcodeIndex = prog.index;
+          drawPreview();
+        };
+
+        machineAPI.onJobFinished = () => {
+          setStatusUI('DONE', 100);
+          saveToHistory('Complété');
+        };
+        machineAPI.onJobFailed = () => {
+          setStatusUI('STOPPED', 0);
+          saveToHistory('Échoué');
+        };
+
+        // Load from history
+        const params = new URLSearchParams(window.location.search);
+        const loadId = params.get('load');
+        if (loadId) {
+          const hist = JSON.parse(localStorage.getItem('traceur_projects') || '[]');
+          const proj = hist.find(p => p.id == loadId);
+          if (proj && proj.payload) {
+            document.getElementById('projectName').value = proj.title || 'Projet Libre';
+            document.getElementById('workFormat').value = proj.payload.format || '300x300';
+            document.getElementById('speedSlider').value = proj.payload.speed || 100;
+            paths = proj.payload.paths || [];
+            gcodeLines = proj.payload.gcode || [];
+            
+            const list = document.getElementById('gcodeList');
+            if (list && gcodeLines.length > 0) {
+              list.innerHTML = '';
+              gcodeLines.forEach(l => {
+                const el = document.createElement('div');
+                el.className = 'gcode-line';
+                el.textContent = l;
+                list.appendChild(el);
+              });
+              const gcLines = document.getElementById('gcLines');
+              if(gcLines) gcLines.textContent = gcodeLines.length;
+            }
+
+            setTimeout(() => { resize(); }, 100);
+          }
+        }
+
+        // Opacity slider global handler
+        window.updateOpacity = function(v) {
+          const awOverlay = document.getElementById('awOverlay');
+          if (awOverlay) awOverlay.style.opacity = v / 100;
+          redraw();
+        };
+
+        const opSlider = document.getElementById('opacitySlider');
+        if (opSlider) {
+          const aw = document.getElementById('awOverlay');
+          if (aw) aw.style.opacity = opSlider.value / 100;
+        }
+      });
+
+      // Save function
+      function saveToHistory(overrideStatus) {
+        const title = document.getElementById('projectName').value || 'Projet Libre';
+        const payload = {
+          format: document.getElementById('workFormat').value,
+          speed: parseInt(document.getElementById('speedSlider').value),
+          paths: paths,
+          gcode: gcodeLines
+        };
+
+        const params = new URLSearchParams(window.location.search);
+        const loadId = params.get('load');
+        const projId = loadId ? parseInt(loadId) : Date.now();
+        const d = new Date();
+
+        const proj = {
+          id: projId,
+          title: title,
+          type: 'libre',
+          preview: paths.length > 0 ? paths.length + ' tracés' : 'Vide',
+          date: d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          time: 'Automatique',
+          status: overrideStatus || 'Sauvegardé',
+          payload: payload
+        };
+
+        let hist = JSON.parse(localStorage.getItem('traceur_projects') || '[]');
+        const idx = hist.findIndex(p => p.id === projId);
+        if (idx >= 0) hist[idx] = proj;
+        else hist.unshift(proj);
+        if (hist.length > 50) hist = hist.slice(0, 50);
+
+        try {
+          localStorage.setItem('traceur_projects', JSON.stringify(hist));
+        } catch (e) {
+          alert("Erreur de sauvegarde: Stockage plein.");
+          return;
+        }
+
+        if (!loadId) {
+          window.history.replaceState({}, '', `${window.location.pathname}?load=${projId}`);
+        }
+
+        if (!overrideStatus) {
+          const btn = document.querySelector('button[onclick="saveToHistory()"]');
+          if (btn) {
+            const old = btn.textContent;
+            btn.textContent = '✔ Enregistré';
+            btn.style.background = 'var(--green-c)'; btn.style.color = '#fff'; btn.style.borderColor = 'var(--green-c)';
+            setTimeout(() => { btn.textContent = old; btn.style.background = ''; btn.style.color = '#1a4dbf'; btn.style.borderColor = '#1a4dbf'; }, 1500);
+          }
+        }
+      }
+
+      // ── Dark mode ──
+      if (localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark');
+      function toggleDark() {
+        document.body.classList.toggle('dark');
+        const d = document.body.classList.contains('dark');
+        document.getElementById('darkBtn').textContent = d ? '☀️ Clair' : '🌙 Sombre';
+        localStorage.setItem('darkMode', d);
+        drawPreview();
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        if (document.body.classList.contains('dark')) {
+          const darkBtn = document.getElementById('darkBtn');
+          if (darkBtn) darkBtn.textContent = '☀️ Clair';
+        }
+      });
+
+      // ── Modals ──
+      function openModal(id) { document.getElementById('modal-' + id).classList.add('open'); }
+      function closeModal(e, id) {
+        if (!e || e.target === document.getElementById('modal-' + id))
+          document.getElementById('modal-' + id).classList.remove('open');
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape')
+          document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+      });
+
+      // ── State ──
+      let posX = 0, posY = 0, posZ = 0;
+      let currentTool = 'stylo';
+      let isDrawing = false;
+      let showGrid = true;
+      let paths = [];      // array of {type, points, color}
+      let currentPath = [];
+      let lineStart = null;
+      let rectStart = null;
+      let circleStart = null;
+      let showTrace = true;
+      let inputMode = 'joy';
+      let gcodeLines = [];
+
+      // ── Format (width × height in mm) ──
+      let currentFormat = { w: 300, h: 300 };
+
+      // ── Canvas setup ──
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const preview = document.getElementById('previewCanvas');
+      const pctx = preview.getContext('2d', { willReadFrequently: true });
+
+      function resize() {
+        const wrap = canvas.parentElement;
+        const wrapW = wrap.clientWidth - 16;
+        const wrapH = wrap.clientHeight - 16;
+        let fw = 300, fh = 300;
+        const formatEl = document.getElementById('workFormat');
+        if (formatEl) {
+          const parts = formatEl.value.split('x').map(Number);
+          fw = parts[0]; fh = parts[1];
+        }
+        currentFormat = { w: fw, h: fh };
+
+        canvas.width = fw;
+        canvas.height = fh;
+
+        const aspect = fw / fh;
+        let dispW = wrapW;
+        let dispH = wrapW / aspect;
+
+        if (dispH > wrapH) {
+          dispH = wrapH;
+          dispW = wrapH * aspect;
+        }
+
+        canvas.style.width = dispW + 'px';
+        canvas.style.height = dispH + 'px';
+
+        redraw();
+        drawPreview();
+      }
+      window.addEventListener('resize', resize);
+      setTimeout(resize, 50);
+
+      // ── Grid ──
+      function drawGrid(c, ctx) {
+        if (!showGrid) return;
+        const isDark = document.body.classList.contains('dark');
+
+        // Fond (Uniquement la zone du format)
+        ctx.fillStyle = isDark ? '#1f2937' : '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+
+        // Grille tous les 50mm
+        const step = 50;
+        ctx.strokeStyle = isDark ? 'rgba(100,150,255,0.3)' : 'rgba(26,77,191,0.35)';
+        ctx.lineWidth = 0.5;
+        for (let x = 0; x <= c.width; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, c.height); ctx.stroke();
+        }
+        for (let y = 0; y <= c.height; y += step) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(c.width, y); ctx.stroke();
+        }
+      }
+
+      function redraw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawGrid(canvas, ctx);
+        drawPaths(ctx);
+        drawPreview();   // ← synchronise la visualisation temps réel à chaque redessin
+      }
+
+      function drawPaths(c) {
+        if (!showTrace) return;
+        const opSlider = document.getElementById('opacitySlider');
+        const drawAlpha = opSlider ? opSlider.value / 100 : 1.0;
+
+        paths.forEach((p, index) => {
+          c.save();
+          c.translate(p.cx, p.cy);
+          c.scale(p.scaleX, p.scaleY);
+
+          c.strokeStyle = p.color || '#1a4dbf';
+          c.lineWidth = 2 / Math.max(Math.abs(p.scaleX), Math.abs(p.scaleY)); // garde l'épaisseur constante
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          c.globalAlpha = drawAlpha;
+
+          if (p.type === 'free' && p.points.length > 1) {
+            c.beginPath();
+            c.moveTo(p.points[0].x, p.points[0].y);
+            p.points.forEach(pt => c.lineTo(pt.x, pt.y));
+            c.stroke();
+          } else if (p.type === 'line' && p.points.length === 2) {
+            c.beginPath();
+            c.moveTo(p.points[0].x, p.points[0].y);
+            c.lineTo(p.points[1].x, p.points[1].y);
+            c.stroke();
+          } else if (p.type === 'rect' && p.points.length === 2) {
+            c.strokeRect(p.points[0].x, p.points[0].y,
+              p.points[1].x - p.points[0].x, p.points[1].y - p.points[0].y);
+          } else if (p.type === 'circle' && p.points.length === 2) {
+            const dx = p.points[1].x - p.points[0].x;
+            const dy = p.points[1].y - p.points[0].y;
+            const r = Math.sqrt(dx * dx + dy * dy);
+            c.beginPath();
+            c.arc(p.points[0].x, p.points[0].y, r, 0, Math.PI * 2);
+            c.stroke();
+          }
+          c.restore();
+
+          if (index === selectedPathIndex) {
+            drawHandles(c, p);
+          }
+        });
+      }
+
+      function drawHandles(c, p) {
+        const hw = p.baseW / 2 * p.scaleX;
+        const hh = p.baseH / 2 * p.scaleY;
+
+        c.save();
+        c.translate(p.cx, p.cy);
+
+        // Bounding box
+        c.strokeStyle = '#ff0055';
+        c.lineWidth = 1;
+        c.setLineDash([5, 5]);
+        c.strokeRect(-hw - 5, -hh - 5, hw * 2 + 10, hh * 2 + 10);
+
+        // Handles
+        c.fillStyle = '#ff0055';
+        c.setLineDash([]);
+        const hSize = 6;
+        const pts = [
+          { x: -hw - 5, y: -hh - 5 }, // nw
+          { x: hw + 5, y: -hh - 5 },  // ne
+          { x: -hw - 5, y: hh + 5 },  // sw
+          { x: hw + 5, y: hh + 5 }    // se
+        ];
+        pts.forEach(pt => {
+          c.fillRect(pt.x - hSize / 2, pt.y - hSize / 2, hSize, hSize);
+        });
+        c.restore();
+      }
+
+      function drawPreview() {
+        const container = preview.parentElement;
+        const sz = Math.min(container.clientWidth - 20, container.clientHeight - 20);
+        if (sz < 50) return;
+        preview.width = sz; preview.height = sz;
+        const isDark = document.body.classList.contains('dark');
+        const MAX_W = currentFormat.w || 300;
+        const MAX_H = currentFormat.h || 300;
+        const STEP = 100;
+        const margin = 28;
+        const ml = margin, mr = margin, mt = margin, mb = margin;
+        const availW = sz - ml - mr, availH = sz - mt - mb;
+        const sc = Math.min(availW / MAX_W, availH / MAX_H);
+        const w = MAX_W * sc;
+        const h = MAX_H * sc;
+        const offX = ml + (availW - w) / 2;
+        const offY = mt + (availH - h) / 2;
+
+        // Fond blanc
+        pctx.fillStyle = isDark ? '#0e1628' : '#ffffff';
+        pctx.fillRect(0, 0, sz, sz);
+
+        // Grille pointillée tous les 100mm
+        pctx.strokeStyle = isDark ? 'rgba(140,160,220,.35)' : 'rgba(175,190,215,.75)';
+        pctx.lineWidth = 0.7;
+        pctx.setLineDash([2, 4]);
+        for (let v = 0; v <= MAX_W; v += STEP) {
+          const px = offX + v * sc;
+          pctx.beginPath(); pctx.moveTo(px, offY); pctx.lineTo(px, offY + h); pctx.stroke();
+        }
+        for (let v = 0; v <= MAX_H; v += STEP) {
+          const py = offY + h - v * sc;
+          pctx.beginPath(); pctx.moveTo(offX, py); pctx.lineTo(offX + w, py); pctx.stroke();
+        }
+        pctx.setLineDash([]);
+
+        // Bordure fine
+        pctx.strokeStyle = isDark ? 'rgba(150,175,230,.5)' : 'rgba(180,195,220,.9)';
+        pctx.lineWidth = 0.8;
+        pctx.strokeRect(offX, offY, w, h);
+
+        // Labels Y (gauche, chaque 100mm)
+        pctx.fillStyle = isDark ? 'rgba(130,160,220,.85)' : 'rgba(85,105,155,.85)';
+        pctx.font = '7px Share Tech Mono, monospace'; pctx.textAlign = 'right';
+        for (let v = 100; v <= MAX_H; v += 100) {
+          const py = offY + h - v * sc;
+          pctx.fillText(v, offX - 5, py + 3);
+        }
+        pctx.fillText('0', offX - 5, offY + h + 3);
+
+        // Labels X (bas, chaque 100mm)
+        pctx.textAlign = 'center';
+        for (let v = 0; v <= MAX_W; v += 100) {
+          const px = offX + v * sc;
+          pctx.fillText(v, px, offY + h + 14);
+        }
+
+        const fw = currentFormat.w || 300;
+        const fh = currentFormat.h || 300;
+        // canvas : Y=0 en haut, croît vers le bas — même sens que la zone preview
+        // Conversion : pixel_canvas -> mm -> pixel_preview (sans inversion Y)
+        const toX = (cx) => offX + cx * (fw / canvas.width) * sc;
+        const toY = (cy) => offY + cy * (fh / canvas.height) * sc;
+
+        pctx.save();
+        pctx.lineWidth = 1.2;
+        pctx.lineCap = 'round';
+        pctx.lineJoin = 'round';
+        pctx.globalAlpha = 0.88;
+
+        // Clip dans la zone de travail pour ne pas déborder
+        pctx.beginPath();
+        pctx.rect(offX, offY, w, h);
+        pctx.clip();
+
+        // ── Tracés planifiés — transparents (comme SVG/Texte) jusqu'à exécution ──
+        pctx.globalAlpha = 0.15;
+        pctx.strokeStyle = isDark ? '#5b8fff' : '#1a4dbf';
+        pctx.lineWidth = 1.4;
+        paths.forEach(p => {
+          // Coordonnées absolues canvas (px)
+          const tPts = p.points.map(pt => ({
+            x: p.cx + pt.x * p.scaleX,
+            y: p.cy + pt.y * p.scaleY
+          }));
+          pctx.beginPath();
+          if (p.type === 'free' && tPts.length > 1) {
+            pctx.moveTo(toX(tPts[0].x), toY(tPts[0].y));
+            tPts.forEach(pt => pctx.lineTo(toX(pt.x), toY(pt.y)));
+            pctx.stroke();
+          } else if (p.type === 'line' && tPts.length === 2) {
+            pctx.moveTo(toX(tPts[0].x), toY(tPts[0].y));
+            pctx.lineTo(toX(tPts[1].x), toY(tPts[1].y));
+            pctx.stroke();
+          } else if (p.type === 'rect' && tPts.length === 2) {
+            const x1 = toX(tPts[0].x), y1 = toY(tPts[0].y);
+            const x2 = toX(tPts[1].x), y2 = toY(tPts[1].y);
+            pctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+          } else if (p.type === 'circle' && tPts.length === 2) {
+            const px1 = toX(tPts[0].x), py1 = toY(tPts[0].y);
+            const px2 = toX(tPts[1].x), py2 = toY(tPts[1].y);
+            const r = Math.sqrt((px2 - px1) ** 2 + (py2 - py1) ** 2);
+            pctx.arc(px1, py1, r, 0, Math.PI * 2);
+            pctx.stroke();
+          }
+        });
+
+        // Tracé en cours (stylo levé non encore confirmé) — pointillés
+        if (currentPath.length > 1) {
+          pctx.strokeStyle = isDark ? '#5b8fff' : '#1a4dbf';
+          pctx.globalAlpha = 0.45;
+          pctx.setLineDash([3, 3]);
+          pctx.beginPath();
+          pctx.moveTo(toX(currentPath[0].x), toY(currentPath[0].y));
+          currentPath.forEach(pt => pctx.lineTo(toX(pt.x), toY(pt.y)));
+          pctx.stroke();
+          pctx.setLineDash([]);
+        }
+
+        // ── Dessiner la progression réelle via le G-Code ──
+        pctx.globalAlpha = 0.9;
+        pctx.strokeStyle = '#1a4dbf';
+        pctx.beginPath();
+
+        let cx = 0, cy = 0;
+        let isDown = false;
+        const physToX = (gx) => ml + gx * sc;
+        const physToY = (gy) => mt + h - gy * sc;
+        const cgIdx = window.currentGcodeIndex || 0;
+
+        for (let i = 0; i < cgIdx; i++) {
+          let line = gcodeLines[i];
+          if (!line) continue;
+
+          let nx = cx, ny = cy;
+          let xm = line.match(/X([-\d.]+)/);
+          let ym = line.match(/Y([-\d.]+)/);
+          let zm = line.match(/Z([-\d.]+)/);
+          let im = line.match(/I([-\d.]+)/);
+          let jm = line.match(/J([-\d.]+)/);
+
+          if (xm) nx = parseFloat(xm[1]);
+          if (ym) ny = parseFloat(ym[1]);
+          if (zm) isDown = (parseFloat(zm[1]) <= 0.1);
+
+          if (line.startsWith('G0')) {
+            cx = nx; cy = ny;
+            pctx.moveTo(physToX(cx), physToY(cy));
+          } else if (line.startsWith('G1')) {
+            if (isDown) pctx.lineTo(physToX(nx), physToY(ny));
+            else pctx.moveTo(physToX(nx), physToY(ny));
+            cx = nx; cy = ny;
+          } else if (line.startsWith('G2') || line.startsWith('G3')) {
+            if (isDown) {
+              let I = im ? parseFloat(im[1]) : 0;
+              let J = jm ? parseFloat(jm[1]) : 0;
+              let centerX = cx + I;
+              let centerY = cy + J;
+              let r = Math.sqrt(I * I + J * J);
+
+              if (Math.abs(nx - cx) < 0.1 && Math.abs(ny - cy) < 0.1) {
+                pctx.arc(physToX(centerX), physToY(centerY), r * sc, 0, 2 * Math.PI);
+              } else {
+                pctx.lineTo(physToX(nx), physToY(ny));
+              }
+            }
+            cx = nx; cy = ny;
+            pctx.moveTo(physToX(cx), physToY(cy));
+          }
+        }
+        pctx.stroke();
+
+        pctx.restore();
+
+        // Position machine
+        const dpx = ml + posX * sc;
+        const dpy = mt + h - posY * sc;
+
+        // Crosshair pointillé bleu
+        pctx.strokeStyle = isDark ? 'rgba(26,77,191,.3)' : 'rgba(26,77,191,.22)';
+        pctx.lineWidth = 0.6;
+        pctx.setLineDash([3, 4]);
+        pctx.beginPath(); pctx.moveTo(dpx, mt); pctx.lineTo(dpx, mt + h); pctx.stroke();
+        pctx.beginPath(); pctx.moveTo(ml, dpy); pctx.lineTo(ml + w, dpy); pctx.stroke();
+        pctx.setLineDash([]);
+
+        // Halo
+        const grd = pctx.createRadialGradient(dpx, dpy, 0, dpx, dpy, 9);
+        grd.addColorStop(0, 'rgba(26,77,191,.35)'); grd.addColorStop(1, 'rgba(26,77,191,0)');
+        pctx.fillStyle = grd;
+        pctx.beginPath(); pctx.arc(dpx, dpy, 9, 0, Math.PI * 2); pctx.fill();
+
+        // Point bleu
+        pctx.beginPath(); pctx.arc(dpx, dpy, 5, 0, Math.PI * 2);
+        pctx.fillStyle = '#1a4dbf'; pctx.fill();
+        pctx.beginPath(); pctx.arc(dpx, dpy, 2, 0, Math.PI * 2);
+        pctx.fillStyle = '#fff'; pctx.fill();
+
+        // Label coordonnées
+        pctx.fillStyle = isDark ? 'rgba(100,150,255,.9)' : 'rgba(26,77,191,.88)';
+        pctx.font = '600 8px Share Tech Mono, monospace';
+        pctx.textAlign = 'left';
+        pctx.fillText(posX.toFixed(1) + ',' + posY.toFixed(1), dpx + 8, dpy - 5);
+      }
+
+
+      // ── Mouse drawing ──
+
+      function getPos(e) {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - r.left) * (canvas.width / r.width),
+          y: (e.clientY - r.top) * (canvas.height / r.height)
+        };
+      }
+
+      // ── Vector Editor State ──
+      let selectedPathIndex = -1;
+      let dragMode = null; // 'move', 'resize-nw', 'resize-ne', 'resize-sw', 'resize-se'
+      let dragStartPos = null;
+      let dragStartCx = 0, dragStartCy = 0;
+      let dragStartScaleX = 1, dragStartScaleY = 1;
+      let dragStartW = 0, dragStartH = 0;
+
+      function _getBoundingBox(pts) {
+        if (!pts || pts.length === 0) return { minX: 0, minY: 0, maxX: 0, maxY: 0, w: 0, h: 0, cx: 0, cy: 0 };
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let p of pts) {
+          if (p.x < minX) minX = p.x; if (p.y < minY) minY = p.y;
+          if (p.x > maxX) maxX = p.x; if (p.y > maxY) maxY = p.y;
+        }
+        return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY, cx: minX + (maxX - minX) / 2, cy: minY + (maxY - minY) / 2 };
+      }
+
+      function _createObject(type, pts, color) {
+        let bb = _getBoundingBox(pts);
+        if (type === 'circle' && pts.length === 2) {
+          const r = Math.sqrt(Math.pow(pts[1].x - pts[0].x, 2) + Math.pow(pts[1].y - pts[0].y, 2));
+          bb = { minX: pts[0].x - r, minY: pts[0].y - r, maxX: pts[0].x + r, maxY: pts[0].y + r, w: r * 2, h: r * 2, cx: pts[0].x, cy: pts[0].y };
+        }
+        const centeredPts = pts.map(p => ({ x: p.x - bb.cx, y: p.y - bb.cy }));
+        return {
+          type: type,
+          points: centeredPts,
+          color: color,
+          cx: bb.cx,
+          cy: bb.cy,
+          scaleX: 1.0,
+          scaleY: 1.0,
+          baseW: bb.w || 10,
+          baseH: bb.h || 10
+        };
+      }
+
+      function generateAllGcode() {
+        gcodeLines = [];
+        _lastGX = 0; _lastGY = 0;
+
+        const tv = document.getElementById('timeVal');
+        if (tv) tv.textContent = '00:00';
+
+        if (paths.length === 0) {
+          document.getElementById('gcodeList').innerHTML =
+            '<div class="gcode-line" style="color:var(--muted);font-style:italic;">Aucun tracé — dessinez quelque chose.</div>';
+          document.getElementById('gcLines').textContent = '0';
+          return;
+        }
+
+        // Optimisation de l'ordre des tracés (TSP greedy - plus proche voisin) par défaut
+        let orderedPaths = paths;
+        if (paths.length > 1) {
+          orderedPaths = optimizePathOrder(paths);
+        }
+
+        // En-tête G-code
+        gcodeLines.push('; Traceur CNC - Mode Libre');
+        gcodeLines.push('G21 ; Unites en mm');
+        gcodeLines.push('G90 ; Positionnement absolu');
+        const zSpeed = Math.min(parseFloat(document.getElementById('speedSlider').value) || 60, 100);
+        gcodeLines.push(`G0 Z5.0 F${zSpeed} ; Lever stylo`);
+
+        orderedPaths.forEach(p => {
+          const tPts = p.points.map(pt => ({
+            x: p.cx + pt.x * p.scaleX,
+            y: p.cy + pt.y * p.scaleY
+          }));
+          addPathGcode(tPts, p.type);
+        });
+
+        // Retour origine sécurisé (stylo déjà levé par addPathGcode)
+        gcodeLines.push('G0 X0 Y0 ; Retour origine');
+        gcodeLines.push('M2 ; Programme termine');
+
+        // Estimation de temps améliorée
+        const speed = parseFloat(document.getElementById('speedSlider').value) || 100;
+        const timeSec = estimateGcodeTime(gcodeLines, speed);
+        const mins = Math.floor(timeSec / 60), secs = Math.floor(timeSec % 60);
+        if (tv) tv.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        // Afficher dans le panneau G-code
+        const list = document.getElementById('gcodeList');
+        list.innerHTML = '';
+        gcodeLines.forEach(l => {
+          const el = document.createElement('div');
+          el.className = 'gcode-line';
+          el.textContent = l;
+          list.appendChild(el);
+        });
+        document.getElementById('gcLines').textContent = gcodeLines.length;
+        window.currentGcodeIndex = 0;
+        redraw();
+      }
+
+      function hitTest(pos) {
+        if (selectedPathIndex >= 0) {
+          const p = paths[selectedPathIndex];
+          const hw = p.baseW / 2 * p.scaleX;
+          const hh = p.baseH / 2 * p.scaleY;
+          const hSize = 8;
+
+          const lx = pos.x - p.cx;
+          const ly = pos.y - p.cy;
+
+          if (Math.abs(lx - (-hw)) < hSize && Math.abs(ly - (-hh)) < hSize) return { mode: 'resize-nw', index: selectedPathIndex };
+          if (Math.abs(lx - hw) < hSize && Math.abs(ly - (-hh)) < hSize) return { mode: 'resize-ne', index: selectedPathIndex };
+          if (Math.abs(lx - (-hw)) < hSize && Math.abs(ly - hh) < hSize) return { mode: 'resize-sw', index: selectedPathIndex };
+          if (Math.abs(lx - hw) < hSize && Math.abs(ly - hh) < hSize) return { mode: 'resize-se', index: selectedPathIndex };
+        }
+
+        for (let i = paths.length - 1; i >= 0; i--) {
+          const p = paths[i];
+          const hw = p.baseW / 2 * Math.abs(p.scaleX);
+          const hh = p.baseH / 2 * Math.abs(p.scaleY);
+          const lx = pos.x - p.cx;
+          const ly = pos.y - p.cy;
+          if (lx >= -hw - 5 && lx <= hw + 5 && ly >= -hh - 5 && ly <= hh + 5) {
+            return { mode: 'move', index: i };
+          }
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointerdown', e => {
+        const pos = getPos(e);
+
+        // Auto-sélection au clic
+        const hit = hitTest(pos);
+        if (hit) {
+          currentTool = 'select';
+          selectedPathIndex = hit.index;
+          dragMode = hit.mode;
+          dragStartPos = pos;
+          const p = paths[selectedPathIndex];
+          dragStartCx = p.cx;
+          dragStartCy = p.cy;
+          dragStartScaleX = p.scaleX;
+          dragStartScaleY = p.scaleY;
+          dragStartW = p.baseW;
+          dragStartH = p.baseH;
+
+          // Désactiver les autres outils dans l'UI
+          ['stylo', 'ligne', 'rect', 'cercle'].forEach(id => {
+            const btn = document.getElementById('tool-' + id);
+            if (btn) btn.classList.remove('active');
+          });
+          redraw();
+          return;
+        } else {
+          if (currentTool === 'select') {
+            selectedPathIndex = -1;
+            setTool('stylo'); // Revenir au stylo par défaut si on clique dans le vide
+            return;
+          }
+          selectedPathIndex = -1;
+        }
+
+        isDrawing = true;
+        if (currentTool === 'stylo') { currentPath = [pos]; }
+        else if (currentTool === 'ligne') { lineStart = pos; }
+        else if (currentTool === 'rect') { rectStart = pos; }
+        else if (currentTool === 'cercle') { circleStart = pos; }
+        redraw();
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const pos = getPos(e);
+
+        if (currentTool === 'select' && dragMode && selectedPathIndex >= 0) {
+          const p = paths[selectedPathIndex];
+          const dx = pos.x - dragStartPos.x;
+          const dy = pos.y - dragStartPos.y;
+
+          if (dragMode === 'move') {
+            p.cx = dragStartCx + dx;
+            p.cy = dragStartCy + dy;
+          } else if (dragMode === 'resize-nw') {
+            // ... resizing logic to scale
+            const wChange = -dx; const hChange = -dy;
+            p.scaleX = dragStartScaleX * (1 + wChange / (dragStartW * dragStartScaleX));
+            p.scaleY = dragStartScaleY * (1 + hChange / (dragStartH * dragStartScaleY));
+            p.cx = dragStartCx + dx / 2; p.cy = dragStartCy + dy / 2;
+          } else if (dragMode === 'resize-ne') {
+            const wChange = dx; const hChange = -dy;
+            p.scaleX = dragStartScaleX * (1 + wChange / (dragStartW * dragStartScaleX));
+            p.scaleY = dragStartScaleY * (1 + hChange / (dragStartH * dragStartScaleY));
+            p.cx = dragStartCx + dx / 2; p.cy = dragStartCy + dy / 2;
+          } else if (dragMode === 'resize-sw') {
+            const wChange = -dx; const hChange = dy;
+            p.scaleX = dragStartScaleX * (1 + wChange / (dragStartW * dragStartScaleX));
+            p.scaleY = dragStartScaleY * (1 + hChange / (dragStartH * dragStartScaleY));
+            p.cx = dragStartCx + dx / 2; p.cy = dragStartCy + dy / 2;
+          } else if (dragMode === 'resize-se') {
+            const wChange = dx; const hChange = dy;
+            p.scaleX = dragStartScaleX * (1 + wChange / (dragStartW * dragStartScaleX));
+            p.scaleY = dragStartScaleY * (1 + hChange / (dragStartH * dragStartScaleY));
+            p.cx = dragStartCx + dx / 2; p.cy = dragStartCy + dy / 2;
+          }
+          redraw();
+          return;
+        }
+
+        if (!isDrawing) return;
+        const opSlider = document.getElementById('opacitySlider');
+        const drawAlpha = opSlider ? opSlider.value / 100 : 1.0;
+
+        if (currentTool === 'stylo') {
+          if (currentPath.length > 0) {
+            const lastPos = currentPath[currentPath.length - 1];
+            if (Math.hypot(pos.x - lastPos.x, pos.y - lastPos.y) < 2.0) return;
+          }
+          currentPath.push(pos);
+          redraw();
+          ctx.strokeStyle = '#1a4dbf'; ctx.lineWidth = 2;
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.globalAlpha = drawAlpha;
+          ctx.beginPath();
+          ctx.moveTo(currentPath[0].x, currentPath[0].y);
+          currentPath.forEach(pt => ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+        } else {
+          redraw();
+          ctx.strokeStyle = '#1a4dbf'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+          ctx.globalAlpha = drawAlpha;
+          if (currentTool === 'ligne' && lineStart) {
+            ctx.beginPath(); ctx.moveTo(lineStart.x, lineStart.y); ctx.lineTo(pos.x, pos.y); ctx.stroke();
+          } else if (currentTool === 'rect' && rectStart) {
+            ctx.strokeRect(rectStart.x, rectStart.y, pos.x - rectStart.x, pos.y - rectStart.y);
+          } else if (currentTool === 'cercle' && circleStart) {
+            const dx = pos.x - circleStart.x, dy = pos.y - circleStart.y;
+            ctx.beginPath(); ctx.arc(circleStart.x, circleStart.y, Math.sqrt(dx * dx + dy * dy), 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        }
+      });
+
+      function screenToPhys(p) {
+        return {
+          x: p.x * (currentFormat.w / canvas.width),
+          y: currentFormat.h - (p.y * (currentFormat.h / canvas.height))
+        };
+      }
+
+      function addPathGcode(points, type) {
+        const speedMmS = parseFloat(document.getElementById('speedSlider').value) || 60;
+        const speedF = speedMmS; // RPM
+        const rapidMmS = Math.max(speedMmS * 2, 300);
+        const speedFrapid = rapidMmS; // RPM rapide
+        const zSpeed = Math.min(speedMmS, 100); // Vitesse sûre pour Z
+        const zDown = `G1 Z0.0 F${zSpeed}`;
+        const zUp = `G0 Z5.0 F${zSpeed}`;
+
+        if (points.length === 0) return;
+
+        // ── CERCLE ──────────────────────────────────────────────────────
+        if (type === 'circle') {
+          const c = screenToPhys(points[0]);
+          const e = screenToPhys(points[1]);
+          const r = Math.hypot(e.x - c.x, e.y - c.y);
+          if (r < 0.5) return;
+          const segs = Math.max(24, Math.min(180, Math.round(2 * Math.PI * r)));
+          addGcode(`G0 X${(c.x + r).toFixed(3)} Y${c.y.toFixed(3)} F${speedFrapid}`);
+          addGcode(zDown);
+          for (let i = 1; i <= segs; i++) {
+            const a = (i / segs) * 2 * Math.PI;
+            addGcode(`G1 X${(c.x + r * Math.cos(a)).toFixed(3)} Y${(c.y + r * Math.sin(a)).toFixed(3)} F${speedF}`);
+          }
+          addGcode(zUp);
+          return;
+        }
+
+        // ── RECTANGLE ───────────────────────────────────────────────────
+        if (type === 'rect') {
+          const p1 = screenToPhys(points[0]);
+          const p2 = screenToPhys(points[1]);
+          const minX = Math.min(p1.x, p2.x), maxX = Math.max(p1.x, p2.x);
+          const minY = Math.min(p1.y, p2.y), maxY = Math.max(p1.y, p2.y);
+          if (maxX - minX < 0.5 || maxY - minY < 0.5) return;
+          addGcode(`G0 X${minX.toFixed(3)} Y${minY.toFixed(3)} F${speedFrapid}`);
+          addGcode(zDown);
+          addGcode(`G1 X${maxX.toFixed(3)} Y${minY.toFixed(3)} F${speedF}`);
+          addGcode(`G1 X${maxX.toFixed(3)} Y${maxY.toFixed(3)} F${speedF}`);
+          addGcode(`G1 X${minX.toFixed(3)} Y${maxY.toFixed(3)} F${speedF}`);
+          addGcode(`G1 X${minX.toFixed(3)} Y${minY.toFixed(3)} F${speedF}`);
+          addGcode(zUp);
+          return;
+        }
+
+        // ── LIGNE ───────────────────────────────────────────────────────
+        if (type === 'line') {
+          if (points.length < 2) return;
+          const p0 = screenToPhys(points[0]);
+          const p1 = screenToPhys(points[1]);
+          addGcode(`G0 X${p0.x.toFixed(3)} Y${p0.y.toFixed(3)} F${speedFrapid}`);
+          addGcode(zDown);
+          addGcode(`G1 X${p1.x.toFixed(3)} Y${p1.y.toFixed(3)} F${speedF}`);
+          addGcode(zUp);
+          return;
+        }
+
+        // ── TRACÉ LIBRE ─────────────────────────────────────────────────
+        if (type === 'free') {
+          if (points.length < 2) return;
+          const physPts = points.map(pt => screenToPhys(pt));
+          const simp = dpSimplify(physPts, 0.3);
+          if (simp.length < 2) return;
+          addGcode(`G0 X${simp[0].x.toFixed(3)} Y${simp[0].y.toFixed(3)} F${speedFrapid}`);
+          addGcode(zDown);
+          for (let i = 1; i < simp.length; i++) {
+            addGcode(`G1 X${simp[i].x.toFixed(3)} Y${simp[i].y.toFixed(3)} F${speedF}`);
+          }
+          addGcode(zUp);
+        }
+      }
+
+      // Douglas-Peucker (ε en mm) pour réduire les points des tracés libres
+      function dpSimplify(pts, eps) {
+        if (pts.length <= 2) return pts;
+        const s = pts[0], e = pts[pts.length - 1];
+        const dx = e.x - s.x, dy = e.y - s.y, mag = Math.hypot(dx, dy);
+        let dmax = 0, idx = 0;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const d = mag === 0
+            ? Math.hypot(pts[i].x - s.x, pts[i].y - s.y)
+            : Math.abs(dy * pts[i].x - dx * pts[i].y + e.x * s.y - e.y * s.x) / mag;
+          if (d > dmax) { dmax = d; idx = i; }
+        }
+        if (dmax > eps) {
+          return [...dpSimplify(pts.slice(0, idx + 1), eps).slice(0, -1),
+                  ...dpSimplify(pts.slice(idx), eps)];
+        }
+        return [s, e];
+      }
+
+      canvas.addEventListener('pointerup', e => {
+        if (dragMode) {
+          dragMode = null;
+          generateAllGcode();
+          return;
+        }
+
+        if (!isDrawing) return;
+        isDrawing = false;
+        const pos = getPos(e);
+        ctx.setLineDash([]);
+        if (currentTool === 'stylo' && currentPath.length > 1) {
+          paths.push(_createObject('free', [...currentPath], '#1a4dbf'));
+        } else if (currentTool === 'ligne' && lineStart) {
+          paths.push(_createObject('line', [lineStart, pos], '#1a4dbf'));
+          lineStart = null;
+        } else if (currentTool === 'rect' && rectStart) {
+          paths.push(_createObject('rect', [rectStart, pos], '#1a4dbf'));
+          rectStart = null;
+        } else if (currentTool === 'cercle' && circleStart) {
+          paths.push(_createObject('circle', [circleStart, pos], '#1a4dbf'));
+          circleStart = null;
+        }
+        currentPath = [];
+        generateAllGcode();
+      });
+
+      // Touch support removed in favor of PointerEvents
+
+      // ── G-code ──
+      // Bug 4 fix : distance calculée à partir du dernier mouvement G1/G0 réel
+      let _lastGX = 0, _lastGY = 0;
+
+      function addGcode(line) {
+        // addGcode est conservé pour compatibilité air writing / formes
+        gcodeLines.push(line);
+      }
+
+      // ── Optimisation trajectoires (TSP greedy - plus proche voisin) ──
+      function optimizePathOrder(pathsList) {
+        if (pathsList.length === 0) return [];
+
+        const getStart = (p) => {
+          const tPts = p.points.map(pt => ({
+            x: p.cx + pt.x * p.scaleX,
+            y: p.cy + pt.y * p.scaleY
+          }));
+          return tPts.length > 0 ? tPts[0] : { x: p.cx, y: p.cy };
+        };
+
+        const getEnd = (p) => {
+          const tPts = p.points.map(pt => ({
+            x: p.cx + pt.x * p.scaleX,
+            y: p.cy + pt.y * p.scaleY
+          }));
+          return tPts.length > 0 ? tPts[tPts.length - 1] : { x: p.cx, y: p.cy };
+        };
+
+        const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+        const optimized = [];
+        const remaining = [...pathsList];
+        let currentPos = { x: 0, y: 0 };
+
+        while (remaining.length > 0) {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          let reverseIt = false;
+
+          remaining.forEach((p, i) => {
+            const dStart = dist(currentPos, getStart(p));
+            let dEnd = Infinity;
+            // Inversion permise seulement pour les tracés libres ou les lignes
+            if (p.type === 'free' || p.type === 'line') {
+              dEnd = dist(currentPos, getEnd(p));
+            }
+
+            if (dStart < bestDist) { bestDist = dStart; bestIdx = i; reverseIt = false; }
+            if (dEnd < bestDist) { bestDist = dEnd; bestIdx = i; reverseIt = true; }
+          });
+
+          const chosen = remaining.splice(bestIdx, 1)[0];
+          if (reverseIt) {
+            chosen.points.reverse();
+          }
+          optimized.push(chosen);
+          currentPos = getEnd(chosen);
+        }
+
+        return optimized;
+      }
+
+      // ── Estimation de temps améliorée ──
+      function estimateGcodeTime(lines, drawSpeedMmS) {
+        const rapidSpeedMmS = Math.max(drawSpeedMmS * 2, 150); // G0 toujours plus rapide
+        let totalTimeSec = 0;
+        let lx = 0, ly = 0;
+        let penDown = false;
+
+        for (const line of lines) {
+          if (!line || line.startsWith(';')) continue;
+          const xm = line.match(/X([-\d.]+)/);
+          const ym = line.match(/Y([-\d.]+)/);
+          const zm = line.match(/Z([-\d.]+)/);
+
+          const nx = xm ? parseFloat(xm[1]) : lx;
+          const ny = ym ? parseFloat(ym[1]) : ly;
+
+          if (zm) {
+            const z = parseFloat(zm[1]);
+            const wasPenDown = penDown;
+            penDown = (z <= 0.5);
+            if (wasPenDown !== penDown) totalTimeSec += 0.4; // Temps levée/baisser stylo
+          }
+
+          if (line.startsWith('G0')) {
+            const d = Math.hypot(nx - lx, ny - ly);
+            if (d > 0) totalTimeSec += d / rapidSpeedMmS;
+          } else if (line.startsWith('G1')) {
+            const d = Math.hypot(nx - lx, ny - ly);
+            if (d > 0) totalTimeSec += d / Math.max(1, drawSpeedMmS);
+          }
+
+          lx = nx; ly = ny;
+        }
+
+        return totalTimeSec;
+      }
+
+      // ── Contrôles vitesse ──
+      function onSpeedSliderChangeLibre(val) {
+        const v = parseFloat(val);
+        document.getElementById('speedVal').value = v;
+        if (window.machineAPI) machineAPI.setSpeed(v);
+        // Recalculer l'estimation de temps à la volée si du G-code est généré
+        if (gcodeLines.length > 0) {
+          const tv = document.getElementById('timeVal');
+          if (tv) {
+            const timeSec = estimateGcodeTime(gcodeLines, v);
+            const mins = Math.floor(timeSec / 60), secs = Math.floor(timeSec % 60);
+            tv.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          }
+        }
+      }
+
+      function onSpeedInputChangeLibre(val) {
+        const v = Math.max(10, Math.min(1000, parseFloat(val) || 100));
+        const slider = document.getElementById('speedSlider');
+        if (slider) slider.value = v;
+        if (window.machineAPI) machineAPI.setSpeed(v);
+        // Recalculer l'estimation de temps
+        if (gcodeLines.length > 0) {
+          const tv = document.getElementById('timeVal');
+          if (tv) {
+            const timeSec = estimateGcodeTime(gcodeLines, v);
+            const mins = Math.floor(timeSec / 60), secs = Math.floor(timeSec % 60);
+            tv.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          }
+        }
+      }
+
+      // Bug 3 fix : modale dédiée au lieu d'alert()
+      function showGcode() {
+        const content = gcodeLines.length
+          ? gcodeLines.join('\n')
+          : '; (aucun G-code généré)';
+        // Créer/réutiliser la modale G-code
+        let m = document.getElementById('modal-gcode');
+        if (!m) {
+          m = document.createElement('div');
+          m.id = 'modal-gcode';
+          m.className = 'modal-overlay';
+          m.innerHTML = `
+        <div class="modal" style="max-width:680px;padding:24px 28px;">
+          <button class="modal-close" onclick="document.getElementById('modal-gcode').classList.remove('open')">✕</button>
+          <h2>G-Code généré</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-family:'Barlow Condensed',sans-serif;font-size:0.78rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;" id="gcModalInfo"></span>
+            <button class="btn-secondary" onclick="_copyGcode()" style="padding:6px 16px;font-size:0.78rem;">📋 Copier</button>
+          </div>
+          <textarea id="gcModalText" readonly
+            style="width:100%;height:340px;background:var(--accent);border:1px solid var(--border);border-radius:8px;
+                   padding:12px;font-family:'Share Tech Mono',monospace;font-size:0.82rem;color:var(--text);
+                   resize:vertical;outline:none;line-height:1.7;"></textarea>
+          <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+            <button class="btn-primary" onclick="document.getElementById('modal-gcode').classList.remove('open')">Fermer</button>
+          </div>
+        </div>`;
+          m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+          document.body.appendChild(m);
+        }
+        document.getElementById('gcModalText').value = content;
+        document.getElementById('gcModalInfo').textContent =
+          gcodeLines.length + ' commandes · ' +
+          document.getElementById('distVal').textContent + ' mm';
+        m.classList.add('open');
+      }
+
+      function _copyGcode() {
+        const txt = document.getElementById('gcModalText');
+        navigator.clipboard.writeText(txt.value).then(() => {
+          const btn = txt.parentElement.querySelector('button');
+          const orig = btn.textContent;
+          btn.textContent = '✓ Copié !';
+          setTimeout(() => btn.textContent = orig, 1800);
+        });
+      }
+
+      // ── Tools ──
+      function setTool(t) {
+        currentTool = t;
+        ['stylo', 'ligne', 'rect', 'cercle'].forEach(id => {
+          const btn = document.getElementById('tool-' + id);
+          if (btn) btn.classList.toggle('active', id === t);
+        });
+        if (t !== 'select') selectedPathIndex = -1;
+        redraw();
+      }
+
+      function toggleGrid() {
+        const cb = document.getElementById('check-grille');
+        if (cb) showGrid = cb.checked;
+        redraw();
+      }
+
+      function toggleTrace() {
+        const cb = document.getElementById('check-trace');
+        if (cb) showTrace = cb.checked;
+        redraw();
+      }
+
+      function setMode(m) {
+        inputMode = m;
+        document.getElementById('modeJoy').classList.toggle('active', m === 'joy');
+        document.getElementById('modeDraw').classList.toggle('active', m === 'draw');
+      }
+
+      function drawShape(shape) {
+        const cx = canvas.width / 2, cy = canvas.height / 2;
+        const size = Math.min(canvas.width, canvas.height) * 0.3;
+        const pts = [];
+
+        if (shape === 'circle') {
+          for (let a = 0; a <= Math.PI * 2; a += 0.1) {
+            pts.push({ x: cx + Math.cos(a) * size / 2, y: cy + Math.sin(a) * size / 2 });
+          }
+        } else if (shape === 'square') {
+          const s = size / 2;
+          pts.push({ x: cx - s, y: cy - s }, { x: cx + s, y: cy - s }, { x: cx + s, y: cy + s }, { x: cx - s, y: cy + s }, { x: cx - s, y: cy - s });
+        } else if (shape === 'triangle') {
+          const s = size / 2;
+          pts.push({ x: cx, y: cy - s }, { x: cx + s, y: cy + s }, { x: cx - s, y: cy + s }, { x: cx, y: cy - s });
+        } else if (shape === 'cross') {
+          const s = size / 2, t = size / 8;
+          pts.push({ x: cx - t, y: cy - s }, { x: cx + t, y: cy - s }, { x: cx + t, y: cy - t }, { x: cx + s, y: cy - t },
+            { x: cx + s, y: cy + t }, { x: cx + t, y: cy + t }, { x: cx + t, y: cy + s }, { x: cx - t, y: cy + s },
+            { x: cx - t, y: cy + t }, { x: cx - s, y: cy + t }, { x: cx - s, y: cy - t }, { x: cx - t, y: cy - t }, { x: cx - t, y: cy - s });
+        } else if (shape === 'star') {
+          for (let i = 0; i < 10; i++) {
+            const a = Math.PI / 2 + i * Math.PI / 5;
+            const r = i % 2 === 0 ? size / 2 : size / 5;
+            pts.push({ x: cx + Math.cos(a) * r, y: cy - Math.sin(a) * r });
+          }
+          pts.push({ ...pts[0] });
+        } else if (shape === 'sine') {
+          for (let x = -size / 2; x <= size / 2; x += 2) {
+            pts.push({ x: cx + x, y: cy + Math.sin(x / size * Math.PI * 4) * size / 4 });
+          }
+        } else if (shape === 'signature') {
+          const s = size / 3.5; 
+          const addStroke = (points) => {
+            paths.push(_createObject('free', points, '#1a4dbf'));
+          };
+          
+          const cubic = (p0, p1, p2, p3, steps=25) => {
+            let res = [];
+            for(let i=0; i<=steps; i++){
+              let t = i/steps, mt = 1-t;
+              res.push({
+                x: mt*mt*mt*p0[0] + 3*mt*mt*t*p1[0] + 3*mt*t*t*p2[0] + t*t*t*p3[0],
+                y: mt*mt*mt*p0[1] + 3*mt*mt*t*p1[1] + 3*mt*t*t*p2[1] + t*t*t*p3[1]
+              });
+            }
+            return res;
+          };
+
+          const makePath = (curves) => {
+            let pts = [];
+            for(let c of curves) {
+              let seg = cubic(c[0], c[1], c[2], c[3], c[4] || 25);
+              if(pts.length > 0) seg.shift(); 
+              pts.push(...seg);
+            }
+            const slant = -0.45; // fort italique
+            return pts.map(p => ({
+              x: cx + (p.x + p.y * slant) * s - 0.5 * s,
+              y: cy + p.y * s
+            }));
+          };
+
+          let pathE = makePath([
+            [[-1.0, -0.6], [-1.8, -1.0], [-2.2, -0.2], [-1.8, 0.0]], 
+            [[-1.8, 0.0], [-2.8, 0.2], [-2.6, 1.2], [-1.2, 0.8]]    
+          ]);
+          
+          let pathDash = makePath([
+            [[-0.6, 0.2], [-0.4, 0.1], [-0.2, 0.1], [0.0, 0.2]]
+          ]);
+
+          // 'draw' en minuscule et lié en un seul trait continu cursif
+          let pathDraw = makePath([
+            // 'd' rond
+            [[0.6, 0.2], [0.0, 0.2], [0.0, 0.8], [0.6, 0.8]], 
+            [[0.6, 0.8], [0.8, 0.5], [0.6, 0.0], [0.6, 0.2]], 
+            // 'd' barre montante et descendante
+            [[0.6, 0.2], [0.6, -0.4], [0.7, -0.8], [0.8, -1.0]], 
+            [[0.8, -1.0], [0.8, -0.4], [0.8, 0.6], [1.0, 0.8]],   
+            // connecteur 'd' -> 'r'
+            [[1.0, 0.8], [1.1, 0.8], [1.1, 0.8], [1.2, 0.8]],
+            // 'r'
+            [[1.2, 0.8], [1.4, 0.4], [1.4, 0.0], [1.5, 0.0]], 
+            [[1.5, 0.0], [1.4, -0.2], [1.8, -0.2], [1.9, 0.0]], 
+            [[1.9, 0.0], [1.9, 0.5], [2.0, 0.8], [2.2, 0.8]],
+            // connecteur 'r' -> 'a'
+            [[2.2, 0.8], [2.4, 0.8], [2.5, 0.4], [2.6, 0.2]],
+            // 'a' rond
+            [[2.6, 0.2], [2.0, 0.2], [2.0, 0.8], [2.6, 0.8]], 
+            [[2.6, 0.8], [2.8, 0.5], [2.6, 0.0], [2.6, 0.2]], 
+            // 'a' barre et connecteur -> 'w'
+            [[2.6, 0.2], [2.6, 0.8], [2.7, 0.8], [2.8, 0.8]],
+            [[2.8, 0.8], [2.9, 0.8], [2.8, 0.5], [2.8, 0.2]],
+            // 'w'
+            [[2.8, 0.2], [2.8, 0.8], [3.2, 0.8], [3.3, 0.2]], 
+            [[3.3, 0.2], [3.3, 0.8], [3.7, 0.8], [3.8, 0.2]], 
+            [[3.8, 0.2], [3.9, -0.1], [4.1, 0.1], [4.0, 0.3]]
+          ]);
+
+          let pathSwoosh = makePath([
+            [[-3.0, 1.2], [-1.0, 1.5], [2.0, 1.5], [4.2, 1.2]],   
+            [[4.2, 1.2], [5.2, 1.0], [4.8, 2.0], [3.8, 1.8]],     
+            [[3.8, 1.8], [2.0, 1.4], [-1.0, 1.6], [-2.0, 2.2]],   
+            [[-2.0, 2.2], [-2.8, 2.6], [-1.8, 2.8], [-1.0, 2.4]]  
+          ]);
+
+          // Ligne rapide qui barre (signe sur) l'écriture
+          let pathStrike = makePath([
+            [[-2.5, 0.4], [-1.0, 0.2], [1.0, 0.0], [4.5, -0.2]]
+          ]);
+
+          // Point en dessous
+          let pathDot = makePath([
+            [[1.0, 3.2], [1.1, 3.2], [1.1, 3.3], [1.0, 3.3]],
+            [[1.0, 3.3], [0.9, 3.3], [0.9, 3.2], [1.0, 3.2]]
+          ]);
+
+          addStroke(pathE);
+          addStroke(pathDash);
+          addStroke(pathDraw);
+          addStroke(pathSwoosh);
+          addStroke(pathStrike);
+          addStroke(pathDot);
+
+          setTool('select');
+          selectedPathIndex = paths.length - 1;
+          generateAllGcode();
+          return;
+        }
+
+        if (pts.length > 1) {
+          paths.push(_createObject('free', pts, '#1a4dbf'));
+          setTool('select');
+          selectedPathIndex = paths.length - 1;
+          generateAllGcode();
+        }
+      }
+
+      function clearCanvas() {
+        paths = [];
+        currentPath = [];
+        redraw();
+      }
+
+      // ── Jog ──
+      // BUG m2 FIX: separate locks for X/Y and Z
+      let _jogBusyXY = false;
+      async function jog(dir) {
+        if (_jogBusyXY) return;  // Ignore si déjà en cours
+        _jogBusyXY = true;
+        const step = parseFloat(document.getElementById('jogStep').value);
+        const speed = parseFloat(document.getElementById('speedSlider').value) || 40;
+        try {
+          let result;
+          if (dir === 'X+') result = await machineAPI.jog('X', +step, speed);
+          else if (dir === 'X-') result = await machineAPI.jog('X', -step, speed);
+          else if (dir === 'Y+') result = await machineAPI.jog('Y', +step, speed);
+          else if (dir === 'Y-') result = await machineAPI.jog('Y', -step, speed);
+          else if (dir === 'home') { await machineAPI.goHome(); result = null; }
+          // Mise à jour immédiate de la position locale depuis la réponse API
+          if (result && result.ok !== undefined) {
+            posX = typeof result.x === 'number' ? result.x : posX;
+            posY = typeof result.y === 'number' ? result.y : posY;
+            posZ = typeof result.z === 'number' ? result.z : posZ;
+            document.getElementById('posX').textContent = posX.toFixed(3);
+            document.getElementById('posY').textContent = posY.toFixed(3);
+            document.getElementById('posZ').textContent = posZ.toFixed(3);
+            document.getElementById('zPosDisp').textContent = posZ.toFixed(3);
+            drawPreview(); // Rafraîchissement immédiat du curseur
+          }
+        } catch (e) {
+          console.warn('Jog erreur:', e.message || e);
+        } finally {
+          _jogBusyXY = false;
+        }
+      }
+      let _jogZBusy = false;
+      async function jogZ(dir) {
+        if (_jogZBusy) return;
+        _jogZBusy = true;
+        const step = parseFloat(document.getElementById('jogStep').value);
+        try {
+          const result = await machineAPI.jog('Z', dir * step, 10);
+          if (result && result.ok !== undefined) {
+            posX = typeof result.x === 'number' ? result.x : posX;
+            posY = typeof result.y === 'number' ? result.y : posY;
+            posZ = typeof result.z === 'number' ? result.z : posZ;
+            document.getElementById('posX').textContent = posX.toFixed(3);
+            document.getElementById('posY').textContent = posY.toFixed(3);
+            document.getElementById('posZ').textContent = posZ.toFixed(3);
+            document.getElementById('zPosDisp').textContent = posZ.toFixed(3);
+            drawPreview();
+          }
+        } catch (e) {
+          console.warn('Jog Z erreur:', e.message || e);
+        } finally {
+          _jogZBusy = false;
+        }
+      }
+
+      function updatePos() {
+        // Legacy function, replaced by websocket events, keep for redraws
+        drawPreview();
+      }
+
+      function startMachine() {
+        const btnP = document.querySelector('.cbtn.pause');
+        if (btnP && btnP.textContent.includes('Reprendre')) {
+          setStatusUI('RUNNING');
+          machineAPI.resumeGcode();
+          return;
+        }
+        if (gcodeLines.length === 0) { alert('Aucun G-code généré.'); return; }
+        setStatusUI('RUNNING', 0);
+        machineAPI.runGcode(gcodeLines, 'Mode Libre').then(res => {
+          if (res && res.processedLines) {
+            gcodeLines = res.processedLines;
+            const gcLines = document.getElementById('gcLines');
+            if (gcLines) gcLines.textContent = gcodeLines.length;
+          }
+        }).catch(e => {
+          alert('Erreur: ' + e);
+        });
+      }
+
+      function pauseMachine() {
+        const btnP = document.querySelector('.cbtn.pause');
+        if (!btnP) return;
+        if (btnP.textContent.includes('Reprendre')) {
+          setStatusUI('RUNNING');
+          machineAPI.resumeGcode();
+        } else {
+          setStatusUI('PAUSED');
+          machineAPI.pauseGcode();
+        }
+      }
+
+      function stopMachine() {
+        setStatusUI('STOPPED', 0);
+        machineAPI.stopGcode();
+        // La machine confirme IDLE via WebSocket → setStatusUI('IDLE') appelé dans onStateUpdate
+      }
+
+      function goOrigin() {
+        machineAPI.goOrigin().catch(console.error);
+      }
+
+      // ══════════════════════════════════════════════
+      //  AIR WRITING — Virtual Whiteboard Integration
+      // ══════════════════════════════════════════════
+      let awWs = null;
+      let awActive = false;
+      let awPenWasDown = false;    // état précédent du stylo
+      let awEraseOnce = false;    // pour éviter les effacements répétés
+      const awHost = window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname;
+      const AW_URL = `ws://${awHost}:8001/ws/airwriting`;
+      const AW_HTTP = `http://${awHost}:8001`;
+
+      // ── Icônes et libellés par geste ──
+      const GESTURE_UI = {
+        hover: { icon: '☝️', label: 'Déplacement', cls: 'hover' },
+        draw: { icon: '✌️', label: 'Tracé actif', cls: 'draw' },
+        erase: { icon: '✊', label: 'Effacement', cls: 'erase' },
+        idle: { icon: '🖐️', label: 'En attente…', cls: 'idle' },
+      };
+
+      function toggleAirWriting() {
+        if (awActive) {
+          stopAirWriting();
+        } else {
+          startAirWriting();
+        }
+      }
+
+      async function startAirWriting() {
+        // Tenter de démarrer la capture côté serveur
+        try {
+          const r = await fetch(AW_HTTP + '/start', { method: 'POST' });
+          const d = await r.json();
+          if (d.status === 'error') {
+            _awSetError(d.detail || 'Erreur serveur Air Writing');
+            return;
+          }
+        } catch (e) {
+          _awSetError('Serveur Air Writing non disponible.\nLancez server_airwriting.py');
+          return;
+        }
+
+        awActive = true;
+        awPenWasDown = false;
+        awEraseOnce = false;
+
+        // Activer le stylo (mode libre)
+        setTool('stylo');
+
+        // Mettre à jour le bouton toolbar
+        document.getElementById('tool-airwriting').classList.add('airwriting-active');
+        document.getElementById('tool-airwriting').textContent = '■ Arrêter Air Writing';
+
+        // Afficher l'overlay
+        document.getElementById('awOverlay').classList.add('visible');
+        _awSetStatus('connecting');
+
+        // Connexion WebSocket
+        awWs = new WebSocket(AW_URL);
+
+        awWs.onopen = () => {
+          _awSetStatus('live');
+          awWs.send(JSON.stringify({ cmd: 'start' }));
+        };
+
+        awWs.onmessage = (evt) => {
+          let data;
+          try { data = JSON.parse(evt.data); } catch { return; }
+          if (data.type === 'point') {
+            _awHandlePoint(data);
+          } else if (data.type === 'status') {
+            if (!data.running) _awSetStatus('error');
+          } else if (data.type === 'ping') {
+            awWs.send(JSON.stringify({ cmd: 'ping' }));
+          }
+        };
+
+        awWs.onerror = () => {
+          _awSetError('Connexion WebSocket perdue.');
+        };
+
+        awWs.onclose = () => {
+          if (awActive) _awSetStatus('error');
+        };
+      }
+
+      function stopAirWriting() {
+        awActive = false;
+
+        // Terminer le dessin en cours si stylo était baissé
+        if (awPenWasDown) {
+          canvas.dispatchEvent(new PointerEvent('pointerup', {
+            bubbles: true, cancelable: true,
+            clientX: 0, clientY: 0,
+            pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0, button: 0
+          }));
+          awPenWasDown = false;
+        }
+
+        if (awWs) {
+          try { awWs.send(JSON.stringify({ cmd: 'stop' })); } catch { }
+          awWs.close();
+          awWs = null;
+        }
+
+        // Arrêter la capture serveur
+        fetch(AW_HTTP + '/stop', { method: 'POST' }).catch(() => { });
+
+        // Réinitialiser le bouton
+        const btn = document.getElementById('tool-airwriting');
+        btn.classList.remove('airwriting-active');
+        btn.textContent = '✋ Air Writing';
+
+        // Cacher l'overlay
+        document.getElementById('awOverlay').classList.remove('visible');
+
+        // Revenir au stylo normal
+        setTool('stylo');
+      }
+
+      // ── Dessin webcam + tracés sur le canvas miniature ──────────────
+      function _awDrawOnCanvas(jpegB64, nx, ny, gesture) {
+        const c = document.getElementById('awThumb');
+        if (!c) return;
+        const ctx2 = c.getContext('2d', { willReadFrequently: true });
+        const img = new Image();
+        img.onload = () => {
+          // Dimensionner le canvas à la résolution de la miniature
+          if (c.width !== img.naturalWidth || c.height !== img.naturalHeight) {
+            c.width = img.naturalWidth || 160;
+            c.height = img.naturalHeight || 120;
+          }
+          const W = c.width, H = c.height;
+          const fw = currentFormat.w, fh = currentFormat.h;
+
+          // 1. Frame webcam
+          ctx2.drawImage(img, 0, 0, W, H);
+
+          // 2. Superposer les tracés du canvas principal (semi-transparent)
+          ctx2.save();
+          ctx2.lineWidth = Math.max(1, 1.5 * W / fw);
+          ctx2.lineCap = 'round';
+          ctx2.lineJoin = 'round';
+          
+          const opSlider = document.getElementById('opacitySlider');
+          const drawAlpha = opSlider ? opSlider.value / 100 : 1.0;
+          ctx2.globalAlpha = drawAlpha;
+
+          paths.forEach(p => {
+            if (!p.points.length) return;
+
+            // Coordonnées absolues
+            const tPts = p.points.map(pt => ({
+              x: p.cx + pt.x * p.scaleX,
+              y: p.cy + pt.y * p.scaleY
+            }));
+
+            ctx2.strokeStyle = p.color || '#1a4dbf';
+            ctx2.beginPath();
+            if (p.type === 'free' && tPts.length > 1) {
+              ctx2.moveTo(tPts[0].x * W / fw, tPts[0].y * H / fh);
+              tPts.forEach(pt => ctx2.lineTo(pt.x * W / fw, pt.y * H / fh));
+              ctx2.stroke();
+            } else if (p.type === 'line' && tPts.length === 2) {
+              ctx2.moveTo(tPts[0].x * W / fw, tPts[0].y * H / fh);
+              ctx2.lineTo(tPts[1].x * W / fw, tPts[1].y * H / fh);
+              ctx2.stroke();
+            } else if (p.type === 'rect' && tPts.length === 2) {
+              ctx2.strokeRect(
+                Math.min(tPts[0].x, tPts[1].x) * W / fw,
+                Math.min(tPts[0].y, tPts[1].y) * H / fh,
+                Math.abs(tPts[1].x - tPts[0].x) * W / fw,
+                Math.abs(tPts[1].y - tPts[0].y) * H / fh
+              );
+            } else if (p.type === 'circle' && tPts.length === 2) {
+              const ddx = (tPts[1].x - tPts[0].x) * W / fw;
+              const ddy = (tPts[1].y - tPts[0].y) * H / fh;
+              ctx2.beginPath();
+              ctx2.arc(tPts[0].x * W / fw, tPts[0].y * H / fh,
+                Math.sqrt(ddx * ddx + ddy * ddy), 0, Math.PI * 2);
+              ctx2.stroke();
+            }
+          });
+
+          // Tracé en cours
+          if (currentPath.length > 1) {
+            ctx2.strokeStyle = '#1a4dbf';
+            ctx2.globalAlpha = drawAlpha;
+            ctx2.beginPath();
+            ctx2.moveTo(currentPath[0].x * W / fw, currentPath[0].y * H / fh);
+            currentPath.forEach(pt => ctx2.lineTo(pt.x * W / fw, pt.y * H / fh));
+            ctx2.stroke();
+          }
+          ctx2.restore();
+
+          // 3. Curseur doigt (couleur selon geste)
+          const CURSOR_COLORS = { draw: '#4ade80', hover: '#fbbf24', erase: '#f87171', idle: '#94a3b8' };
+          const cc = CURSOR_COLORS[gesture] || '#94a3b8';
+          const cx = nx * W, cy = ny * H;
+
+          // Halo
+          ctx2.globalAlpha = 0.25;
+          ctx2.beginPath();
+          ctx2.arc(cx, cy, 14, 0, Math.PI * 2);
+          ctx2.fillStyle = cc; ctx2.fill();
+
+          // Cercle principal
+          ctx2.globalAlpha = 0.92;
+          ctx2.beginPath(); ctx2.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx2.strokeStyle = cc; ctx2.lineWidth = 2; ctx2.stroke();
+
+          // Réticule
+          ctx2.globalAlpha = 0.6;
+          ctx2.strokeStyle = cc; ctx2.lineWidth = 1;
+          ctx2.beginPath();
+          ctx2.moveTo(cx - 13, cy); ctx2.lineTo(cx + 13, cy);
+          ctx2.moveTo(cx, cy - 13); ctx2.lineTo(cx, cy + 13);
+          ctx2.stroke();
+          ctx2.globalAlpha = 1;
+        };
+        img.src = 'data:image/jpeg;base64,' + jpegB64;
+      }
+
+      function _awHandlePoint(data) {
+        if (!awActive) return;
+
+        // Mettre à jour le canvas webcam avec les tracés superposés
+        const g = data.gesture || 'idle';
+        if (data.frame) {
+          _awDrawOnCanvas(data.frame, data.x, data.y, g);
+        }
+
+        // Mettre à jour le badge geste
+        const ui = GESTURE_UI[g] || GESTURE_UI.idle;
+        const icon = document.getElementById('awGestureIcon');
+        const badge = document.getElementById('awGestureBadge');
+        if (icon && badge) {
+          icon.textContent = ui.icon;
+          icon.classList.toggle('active', g === 'draw');
+          badge.textContent = ui.label;
+          badge.className = 'aw-gesture-badge ' + ui.cls;
+        }
+
+        // Geste « erase » : effacer le dernier tracé une seule fois
+        if (g === 'erase') {
+          if (!awEraseOnce) {
+            awEraseOnce = true;
+            _awEraseLast();
+          }
+          // Si stylo était baissé, le lever
+          if (awPenWasDown) {
+            _awSynthMouseUp(data.x, data.y);
+            awPenWasDown = false;
+          }
+          return;
+        } else {
+          awEraseOnce = false;
+        }
+
+        // Convertir coordonnées normalisées → pixels canvas
+        const rect = canvas.getBoundingClientRect();
+        const clientX = rect.left + data.x * rect.width;
+        const clientY = rect.top + data.y * rect.height;
+
+        if (data.pen_down) {
+          // Stylo en bas
+          if (!awPenWasDown) {
+            // mousedown
+            _awSynthMouseDown(clientX, clientY);
+            awPenWasDown = true;
+          } else {
+            // mousemove
+            _awSynthMouseMove(clientX, clientY);
+          }
+        } else {
+          // Stylo levé
+          if (awPenWasDown) {
+            // mouseup
+            _awSynthMouseUp(clientX, clientY);
+            awPenWasDown = false;
+          } else {
+            // Juste un déplacement (hover) — pas de dessin
+          }
+        }
+      }
+
+      function _awEraseLast() {
+        if (paths.length > 0) {
+          paths.pop();
+          // Retirer aussi les dernières lignes G-code correspondantes
+          // (on supprime au moins les 3 lignes : G0 lift, G1 Z0, G0 final)
+          if (gcodeLines.length > 3) {
+            // Chercher le dernier bloc G0 Z5.0 et supprimer tout ce qui suit le précédent G0 Z5.0
+            let lastLift = -1;
+            for (let i = gcodeLines.length - 1; i >= 0; i--) {
+              if (gcodeLines[i].startsWith('G0 Z')) { lastLift = i; break; }
+            }
+            if (lastLift > 0) {
+              let prevLift = -1;
+              for (let i = lastLift - 1; i >= 0; i--) {
+                if (gcodeLines[i].startsWith('G0 Z')) { prevLift = i; break; }
+              }
+              const from = prevLift >= 0 ? prevLift + 1 : 0;
+              gcodeLines.splice(from);
+            }
+          }
+          redraw();
+          // Rafraîchir la liste G-code affichée si elle existe
+          const list = document.getElementById('gcodeList');
+          if (list) {
+            list.innerHTML = '';
+            if (gcodeLines.length === 0) {
+              list.innerHTML = '<div class="gcode-line" style="color:var(--muted);font-style:italic;">Mode Libre — en attente...</div>';
+            } else {
+              gcodeLines.forEach(l => {
+                const el = document.createElement('div');
+                el.className = 'gcode-line';
+                el.textContent = l;
+                list.appendChild(el);
+              });
+            }
+          }
+          const gcLinesLabel = document.getElementById('gcLines');
+          if (gcLinesLabel) gcLinesLabel.textContent = gcodeLines.length;
+        }
+      }
+
+      // ── Synthèse d'événements pointeur (PointerEvent requis car canvas utilise pointerdown/pointermove/pointerup) ──
+      function _awSynthMouseDown(clientX, clientY) {
+        canvas.dispatchEvent(new PointerEvent('pointerdown', {
+          bubbles: true, cancelable: true,
+          clientX, clientY, pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 1, button: 0
+        }));
+      }
+      function _awSynthMouseMove(clientX, clientY) {
+        canvas.dispatchEvent(new PointerEvent('pointermove', {
+          bubbles: true, cancelable: true,
+          clientX, clientY, pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 1
+        }));
+      }
+      function _awSynthMouseUp(clientX, clientY) {
+        canvas.dispatchEvent(new PointerEvent('pointerup', {
+          bubbles: true, cancelable: true,
+          clientX, clientY, pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0, button: 0
+        }));
+      }
+
+      // ── Helpers UI overlay ──
+      // Bug 1 fix : dot.classList.add() sans argument ne faisait rien
+      function _awSetStatus(status) {
+        // Récupérer les éléments dans le DOM original (pas dans un innerHTML réécrit)
+        const dot = document.getElementById('awLiveDot');
+        const label = document.getElementById('awStatusLabel');
+        if (!dot || !label) return;   // garde si overlay a été réinitialisé
+
+        dot.className = 'aw-live-dot';  // reset toutes les classes modificatrices
+        if (status === 'live') {
+          // Pas de classe supplémentaire → couleur verte par défaut (CSS de base)
+          label.textContent = 'LIVE — Caméra active';
+        } else if (status === 'connecting') {
+          dot.classList.add('connecting');
+          label.textContent = 'Connexion…';
+        } else if (status === 'error') {
+          dot.classList.add('error');
+          label.textContent = 'Erreur connexion';
+        }
+      }
+
+      // Bug 6 fix : ne pas détruire le DOM de l'overlay avec innerHTML
+      // Utiliser une modale d'erreur flottante séparée
+      function _awSetError(msg) {
+        awActive = false;
+
+        // Réinitialiser le bouton toolbar
+        const btn = document.getElementById('tool-airwriting');
+        if (btn) { btn.classList.remove('airwriting-active'); btn.textContent = '✋ Air Writing'; }
+
+        // Afficher une notification d'erreur non-destructive
+        let errDiv = document.getElementById('awErrorBanner');
+        if (!errDiv) {
+          errDiv = document.createElement('div');
+          errDiv.id = 'awErrorBanner';
+          errDiv.style.cssText = [
+            'position:fixed', 'bottom:80px', 'left:50%', 'transform:translateX(-50%)',
+            'background:rgba(30,10,10,0.92)', 'backdrop-filter:blur(8px)',
+            'border:1px solid rgba(239,68,68,0.5)', 'border-radius:12px',
+            'padding:14px 22px', 'z-index:300', 'display:flex', 'align-items:center',
+            'gap:12px', 'box-shadow:0 8px 32px rgba(0,0,0,0.4)',
+            'font-family:Barlow,sans-serif', 'font-size:0.85rem', 'color:#fca5a5',
+            'max-width:460px', 'line-height:1.5'
+          ].join(';');
+          document.body.appendChild(errDiv);
+        }
+        errDiv.innerHTML = `
+      <span style="font-size:1.3rem;">⚠️</span>
+      <span>${msg.replace(/\n/g, '<br>')}</span>
+      <button onclick="document.getElementById('awErrorBanner').remove()"
+        style="margin-left:auto;background:rgba(239,68,68,0.2);border:1px solid rgba(239,68,68,0.4);
+               color:#f87171;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:0.75rem;
+               font-family:'Barlow Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase;">✕</button>`;
+        errDiv.style.display = 'flex';
+        setTimeout(() => { if (errDiv && errDiv.parentNode) errDiv.remove(); }, 8000);
+
+        // Cacher l'overlay Air Writing (sans détruire son DOM)
+        document.getElementById('awOverlay').classList.remove('visible');
+      }
+    </script>
+</body>
+
+</html>

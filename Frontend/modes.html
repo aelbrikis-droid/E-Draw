@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sélection du Mode — Traceur 3 Axes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1a4dbf;
+      --blue-dark: #0f3494;
+      --accent: #e8eef8;
+      --text: #0d1b3e;
+      --muted: #6b7fa3;
+      --border: rgba(26,77,191,0.13);
+      --grid: rgba(26,77,191,0.06);
+      --bg: #f4f7fd;
+      --card-bg: rgba(255,255,255,0.92);
+      --shadow: 0 8px 40px rgba(26,77,191,0.11);
+
+      --orange: #c85c00;
+      --blue-mode: #1a4dbf;
+      --green: #1a7a3c;
+      --purple: #7c3aad;
+      --red: #b91c1c;
+    }
+
+    body.dark {
+      --bg: #0b0f1e;
+      --text: #e2eaf8;
+      --muted: #7a91c4;
+      --border: rgba(100,150,255,0.13);
+      --grid: rgba(100,150,255,0.05);
+      --card-bg: rgba(15,22,50,0.92);
+      --shadow: 0 8px 40px rgba(0,0,0,0.45);
+      --orange: #f08030;
+      --blue-mode: #5b8fff;
+      --green: #3ec76a;
+      --purple: #c084fc;
+      --red: #f87171;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Barlow', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.4s, color 0.4s;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 24px;
+      background: rgba(244,247,253,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.4s;
+      gap: 12px;
+    }
+    body.dark header { background: rgba(11,15,30,0.88); }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .btn-retour {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-family: 'Barlow', sans-serif;
+      font-size: 13.5px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-retour:hover { border-color: var(--blue); color: var(--blue); }
+
+    .breadcrumb { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--blue); white-space: nowrap; }
+    .breadcrumb em { color: var(--muted); font-style: normal; font-weight: 400; margin-right: 4px; }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .logo-img {
+      height: 38px;
+      object-fit: contain;
+      transition: filter 0.4s;
+    }
+    body.dark .logo-img {
+      filter: brightness(1.1);
+    }
+
+    /* ── MAIN ── */
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 80px 24px 60px;
+      overflow: hidden;
+    }
+
+    /* Background machine watermark */
+    .bg-machine {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(580px, 75vw);
+      opacity: 0.15;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+      filter: drop-shadow(0 16px 32px rgba(26,77,191,0.1));
+    }
+    body.dark .bg-machine { opacity: 0.1; filter: drop-shadow(0 16px 32px rgba(60,130,255,0.15)) brightness(1.1); }
+
+    /* ── HERO TEXT ── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 40px 0 36px;
+      animation: rise 0.6s cubic-bezier(0.22,1,0.36,1) both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero h1 {
+      font-family: 'Barlow', sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.9rem, 4vw, 2.9rem);
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .hero p {
+      font-style: italic;
+      font-weight: 300;
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+
+    /* ── CARDS GRID ── */
+    .cards-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 1400px;
+      animation: rise 0.7s cubic-bezier(0.22,1,0.36,1) both;
+      animation-delay: 0.1s;
+    }
+
+    @media (max-width: 1100px) {
+      .cards-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 700px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 460px) {
+      .cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+      backdrop-filter: blur(12px);
+    }
+    .mode-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 48px rgba(26,77,191,0.16);
+    }
+    .mode-card.orange:hover { border-color: var(--orange); }
+    .mode-card.blue-m:hover  { border-color: var(--blue-mode); }
+    .mode-card.green:hover   { border-color: var(--green); }
+    .mode-card.purple:hover  { border-color: var(--purple); }
+    .mode-card.red:hover     { border-color: var(--red); }
+
+    /* Icon circle */
+    .icon-circle {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem;
+      border: 2.5px solid;
+      flex-shrink: 0;
+    }
+    .icon-circle.orange { background: #fff4ed; border-color: var(--orange); color: var(--orange); }
+    .icon-circle.blue-m { background: #eff4ff; border-color: var(--blue-mode); color: var(--blue-mode); }
+    .icon-circle.green  { background: #edfbf3; border-color: var(--green); color: var(--green); }
+    .icon-circle.purple { background: #faf0ff; border-color: var(--purple); color: var(--purple); }
+    .icon-circle.red    { background: #fff1f1; border-color: var(--red); color: var(--red); }
+
+    body.dark .icon-circle.orange { background: rgba(240,128,48,0.12); }
+    body.dark .icon-circle.blue-m { background: rgba(91,143,255,0.12); }
+    body.dark .icon-circle.green  { background: rgba(62,199,106,0.12); }
+    body.dark .icon-circle.purple { background: rgba(192,132,252,0.12); }
+    body.dark .icon-circle.red    { background: rgba(248,113,113,0.12); }
+
+    .mode-name {
+      font-family: 'Barlow', sans-serif;
+      font-weight: 600;
+      font-size: 1.15rem;
+    }
+    .mode-name.orange { color: var(--orange); }
+    .mode-name.blue-m { color: var(--blue-mode); }
+    .mode-name.green  { color: var(--green); }
+    .mode-name.purple { color: var(--purple); }
+    .mode-name.red    { color: var(--red); }
+
+    .mode-desc {
+      font-size: 0.87rem;
+      line-height: 1.6;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .mode-cta {
+      margin-top: 6px;
+      display: inline-block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 22px;
+      border-radius: 8px;
+      border: 1.5px solid;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-cta.orange { border-color: var(--orange); color: var(--orange); }
+    .mode-cta.blue-m { border-color: var(--blue-mode); color: var(--blue-mode); }
+    .mode-cta.green  { border-color: var(--green); color: var(--green); }
+    .mode-cta.purple { border-color: var(--purple); color: var(--purple); }
+    .mode-cta.red    { border-color: var(--red); color: var(--red); }
+
+    .mode-cta.orange:hover { background: var(--orange); color: #fff; }
+    .mode-cta.blue-m:hover { background: var(--blue-mode); color: #fff; }
+    .mode-cta.green:hover  { background: var(--green); color: #fff; }
+    .mode-cta.purple:hover { background: var(--purple); color: #fff; }
+    .mode-cta.red:hover    { background: var(--red); color: #fff; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: fixed;
+      bottom: 18px; right: 28px;
+      z-index: 10;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── MODALS (shared with index) ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 48px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      animation: rise 0.35s cubic-bezier(0.22,1,0.36,1) both;
+      position: relative;
+    }
+    .modal h2 {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700;
+      font-size: 1.6rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      color: var(--blue);
+    }
+    .modal p { font-size: 0.95rem; line-height: 1.7; color: var(--muted); }
+    .modal-close {
+      position: absolute; top: 16px; right: 20px;
+      background: none; border: none; font-size: 22px;
+      cursor: pointer; color: var(--muted); transition: color 0.2s;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    .guide-section { margin-bottom: 18px; }
+    .guide-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 1.15rem;
+      letter-spacing: 0.03em; margin-bottom: 5px;
+    }
+    .guide-title.o { color: var(--orange); }
+    .guide-title.b { color: var(--blue-mode); }
+    .guide-title.g { color: var(--green); }
+    .guide-text { font-size: 0.92rem; line-height: 1.65; color: var(--muted); }
+
+    .btn-secondary {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 600; font-size: 0.88rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 11px 28px; border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg); color: var(--text);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--blue); color: #fff;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 0.9rem; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 11px 28px;
+      border-radius: 8px; border: none; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-primary:hover { background: var(--blue-dark); }
+  </style>
+  <script src="lang.js"></script>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <a class="btn-retour" href="index.html">← <span data-i18n="nav-retour">Retour</span></a>
+      <span class="breadcrumb"><em>/</em> <span data-i18n="modes-breadcrumb">Sélection du Mode</span></span>
+    </div>
+
+    <div class="header-right">
+      <a class="btn-retour" href="index.html">⌂ <span data-i18n="nav-accueil">Accueil</span></a>
+      <button class="btn-retour" onclick="openModal('aide')" data-i18n="nav-help">? Aide</button>
+      <a class="btn-retour" href="configuration.html" data-i18n="nav-config">⚙ Config</a>
+      <button class="btn-retour" style="color:#dc2626;" onclick="openModal('quitter')" data-i18n="nav-quit">✕ Quitter</button>
+      <button class="btn-retour" onclick="toggleDark()" id="darkBtn">
+        <span id="modeIcon">🌙</span>
+        <span id="modeLabel" data-i18n="btn-dark">Mode Sombre</span>
+      </button>
+      <img class="logo-img" src="logo.png" alt="UM6P – EMINES"/>
+    </div>
+  </header>
+
+  <!-- BACKGROUND MACHINE -->
+  <main>
+    <img class="bg-machine" src="bg.png" alt=""/>
+
+    <!-- HERO -->
+    <div class="hero">
+      <h1 data-i18n="modes-title">Choisissez votre mode de travail</h1>
+      <p data-i18n="modes-sub">Sélectionnez le mode adapté à votre tâche de traçage</p>
+    </div>
+
+    <!-- MODE CARDS -->
+    <div class="cards-grid">
+
+      <!-- Mode Libre -->
+      <div class="mode-card orange" onclick="selectMode('libre')">
+        <div class="icon-circle orange">✋</div>
+        <div class="mode-name orange" data-i18n="modes-card-libre">Mode Libre</div>
+        <p class="mode-desc" data-i18n="modes-desc-libre">Contrôle direct via joystick XYZ. Dessinez librement à l'écran ou tracez des formes géométriques.</p>
+        <button class="mode-cta orange" data-i18n="modes-cta-libre">Contrôle Manuel</button>
+      </div>
+
+      <!-- Mode Saisie Texte -->
+      <div class="mode-card blue-m" onclick="selectMode('texte')">
+        <div class="icon-circle blue-m">⌨️</div>
+        <div class="mode-name blue-m" data-i18n="modes-card-text">Mode Saisie Texte</div>
+        <p class="mode-desc" data-i18n="modes-desc-text">Saisissez du texte au clavier et le système génère automatiquement le G-code et les trajectoires d'écriture en temps réel.</p>
+        <button class="mode-cta blue-m" data-i18n="modes-cta-text">Contrôle Clavier</button>
+      </div>
+
+      <!-- Mode Import SVG -->
+      <div class="mode-card green" onclick="selectMode('svg')">
+        <div class="icon-circle green">☁️</div>
+        <div class="mode-name green" data-i18n="modes-card-svg">Mode Import SVG</div>
+        <p class="mode-desc" data-i18n="modes-desc-svg">Importez un fichier SVG et le système convertit automatiquement les trajectoires vectorielles en G-code pour le traçage.</p>
+        <button class="mode-cta green" data-i18n="modes-cta-svg">Contrôle Automatique</button>
+      </div>
+
+      <!-- Tic Tac Toe -->
+      <div class="mode-card red" onclick="selectMode('tictactoe')">
+        <div class="icon-circle red">🎮</div>
+        <div class="mode-name red">Tic Tac Toe</div>
+        <p class="mode-desc">Jouez au Tic Tac Toe contre l'IA ou un ami. Trois niveaux de difficulté : Facile, Moyen et Difficile (Minimax).</p>
+        <button class="mode-cta red">Jouer maintenant</button>
+      </div>
+
+      <!-- Historique -->
+      <div class="mode-card purple" onclick="selectMode('historique')">
+        <div class="icon-circle purple">🕐</div>
+        <div class="mode-name purple" data-i18n="modes-card-hist">Historique</div>
+        <p class="mode-desc" data-i18n="modes-desc-hist">Accédez aux dessins déjà réalisés et relancez facilement leur exécution ou leur modification.</p>
+        <button class="mode-cta purple" data-i18n="modes-cta-hist">Historique de Projet</button>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>PI, Groupe 10, 2025-2026</footer>
+
+  <!-- MODAL AIDE -->
+  <div class="modal-overlay" id="modal-aide" onclick="closeModal(event,'aide')">
+    <div class="modal" style="max-width:580px;">
+      <button class="modal-close" onclick="closeModal(null,'aide')" data-i18n="modal-close">✕</button>
+      <h2 data-i18n="aide-title">Guide d'utilisation</h2>
+      <div class="guide-section">
+        <h3 class="guide-title o" data-i18n="aide-libre-title">Mode Libre :</h3>
+        <p class="guide-text" data-i18n="aide-libre-desc">Utilisez le joystick virtuel XY ainsi que les commandes Z pour déplacer le traceur manuellement et dessiner librement. Vous pouvez également tracer des formes géométriques prédéfinies.</p>
+      </div>
+      <div class="guide-section">
+        <h3 class="guide-title b" data-i18n="aide-txt-title">Mode Saisie Texte :</h3>
+        <p class="guide-text" data-i18n="aide-txt-desc">Saisissez du texte au clavier et le système génère automatiquement les trajectoires et le G-code pour reproduire l'écriture en temps réel.</p>
+      </div>
+      <div class="guide-section">
+        <h3 class="guide-title g" data-i18n="aide-svg-title">Mode Import SVG :</h3>
+        <p class="guide-text" data-i18n="aide-svg-desc">Importez un fichier SVG créé avec Inkscape et le système convertit automatiquement les trajectoires vectorielles en G-code pour le traçage.</p>
+      </div>
+      <div class="guide-section">
+        <h3 class="guide-title" style="color:var(--purple);" data-i18n="aide-hist-title">Mode Historique :</h3>
+        <p class="guide-text" data-i18n="aide-hist-desc">Accédez aux dessins déjà réalisés afin de relancer rapidement leur exécution ou de modifier les anciens projets.</p>
+      </div>
+      <div class="guide-section" style="margin-bottom:24px;">
+        <h3 class="guide-title" style="color:var(--red);">Tic Tac Toe :</h3>
+        <p class="guide-text">Jouez au Tic Tac Toe contre une IA (Minimax alpha-bêta) ou contre un ami en mode 2 joueurs. Trois niveaux de difficulté disponibles.</p>
+      </div>
+      <button class="btn-secondary" onclick="closeModal(null,'aide')" data-i18n="aide-btn-close">Fermer</button>
+    </div>
+  </div>
+
+  <!-- MODAL QUITTER -->
+  <div class="modal-overlay" id="modal-quitter" onclick="closeModal(event,'quitter')">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal(null,'quitter')" data-i18n="modal-close">✕</button>
+      <h2 data-i18n="quit-title">Quitter</h2>
+      <p data-i18n="quit-desc">Voulez-vous vraiment quitter l'application ?</p>
+      <br>
+      <div style="display:flex;gap:12px;justify-content:center;">
+        <button class="btn-secondary" onclick="closeModal(null,'quitter')" data-i18n="modal-cancel">Annuler</button>
+        <button class="btn-primary" onclick="window.close()" data-i18n="modal-confirm">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Handled by lang.js mostly, but we keep modals and navigation
+    // 
+    // We remove local origToggle logic because it's in lang.js now.
+
+    function openModal(id) {
+      document.getElementById('modal-' + id).classList.add('open');
+    }
+    
+    // Dark mode logic
+    const isDark = localStorage.getItem('darkMode') === 'true';
+    if(isDark) document.body.classList.add('dark');
+    
+    function toggleDark() {
+      document.body.classList.toggle('dark');
+      const d = document.body.classList.contains('dark');
+      localStorage.setItem('darkMode', d);
+      if (typeof applyGlobalLanguage === 'function') applyGlobalLanguage();
+    }
+    function closeModal(event, id) {
+      if (!event || event.target === document.getElementById('modal-' + id)) {
+        document.getElementById('modal-' + id).classList.remove('open');
+      }
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape')
+        document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+    });
+
+    function selectMode(mode) {
+      const pages = {
+        'libre': 'mode-libre.html',
+        'texte': 'Mode_saisie_texte.html',
+        'svg': 'Mode_SVG.html',
+        'historique': 'Mode_historique.html',
+        'tictactoe': 'tictactoe.html'
+      };
+      if (pages[mode]) window.location.href = pages[mode];
+    }
+  </script>
+</body>
+</html>
